@@ -1,0 +1,14 @@
+package com.aac.playnow.domain.repository
+
+import com.aac.playnow.domain.model.Season
+import com.aac.playnow.domain.model.TvShow
+import kotlinx.coroutines.flow.Flow
+
+interface TvShowRepository {
+    fun observeTvShows(): Flow<List<TvShow>>
+    fun searchTvShows(query: String): Flow<List<TvShow>>
+    fun getTvShow(id: String): Flow<TvShow?>
+    suspend fun fetchTvShowDetails(id: String): TvShow?
+    suspend fun fetchSeasonDetails(seriesId: String, seasonNumber: Int): Season?
+    suspend fun refreshTvShows()
+}

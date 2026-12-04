@@ -1,0 +1,396 @@
+package com.aac.playnow.presentation.movies
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
+import com.aac.playnow.R
+import com.aac.playnow.domain.model.Episode
+import com.aac.playnow.utils.shimmer
+
+@Composable
+fun TvShowDetailsScreen(
+    onBack: () -> Unit,
+    viewModel: TvShowDetailsViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    TvShowDetailsContent(
+        uiState = uiState,
+        onSeasonSelect = viewModel::selectSeason,
+        onBack = onBack
+    )
+}
+
+@Composable
+fun TvShowDetailsContent(
+    uiState: TvShowDetailsUiState,
+    onSeasonSelect: (Int) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilledTonalIconButton(
+                onClick = onBack
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Navigate back"
+                )
+            }
+
+            // Demarcation Badge
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    text = "TV SHOW",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+
+        when (uiState) {
+            is TvShowDetailsUiState.Loading -> {
+                TvShowDetailsShimmer()
+            }
+
+            is TvShowDetailsUiState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = uiState.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            is TvShowDetailsUiState.Success -> {
+                TvShowDetailsSuccessContent(
+                    successState = uiState,
+                    onSeasonSelect = onSeasonSelect
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvShowDetailsSuccessContent(
+    successState: TvShowDetailsUiState.Success,
+    onSeasonSelect: (Int) -> Unit
+) {
+    val show = successState.tvShow
+    val context = LocalContext.current
+    val posterUrl = show.posterPath?.let { path ->
+        if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w500$path"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Banner & Overview
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SubcomposeAsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(posterUrl)
+                        .crossfade(true)
+                        .build(),
+                    loading = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .shimmer(12.dp)
+                        )
+                    },
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(12.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_launcher_foreground),
+                                contentDescription = null,
+                                modifier = Modifier.size(64.dp)
+                            )
+                        }
+                    },
+                    contentDescription = show.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                )
+
+                Text(
+                    text = show.title,
+                    style = MaterialTheme.typography.headlineLarge
+                )
+
+                Text(
+                    text = show.description.ifBlank { "No overview available." },
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+        }
+
+        // Seasons Sub-Menu Title & Selector
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Seasons Sub-Menu",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                val numSeasons = show.numberOfSeasons.coerceAtLeast(1)
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
+                ) {
+                    items(numSeasons) { index ->
+                        val seasonNumber = index + 1
+                        val isSelected = seasonNumber == successState.selectedSeasonNumber
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { onSeasonSelect(seasonNumber) },
+                            label = { Text("Season $seasonNumber") }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Episodes Sub-Menu Title & List
+        item {
+            Text(
+                text = "Episodes Sub-Menu (Season ${successState.selectedSeasonNumber})",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        if (successState.isLoadingSeason) {
+            items(3) {
+                EpisodeItemShimmer(modifier = Modifier.padding(vertical = 4.dp))
+            }
+        } else {
+            val episodes = successState.currentSeason?.episodes.orEmpty()
+            if (episodes.isEmpty()) {
+                item {
+                    Text(
+                        text = "No episode information available for Season ${successState.selectedSeasonNumber}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                items(
+                    items = episodes,
+                    key = { it.id }
+                ) { episode ->
+                    EpisodeItem(episode = episode)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeItem(
+    episode: Episode,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "E${episode.episodeNumber}. ${episode.title}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+
+                if (episode.durationMinutes > 0) {
+                    Text(
+                        text = "${episode.durationMinutes}m",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+
+            if (!episode.overview.isNullOrBlank()) {
+                Text(
+                    text = episode.overview,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvShowDetailsShimmer(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .shimmer(12.dp)
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.6f)
+                .height(32.dp)
+                .shimmer(8.dp)
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .shimmer(6.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.75f)
+                    .height(16.dp)
+                    .shimmer(6.dp)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.4f)
+                .height(24.dp)
+                .shimmer(8.dp)
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            repeat(4) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 88.dp, height = 36.dp)
+                        .shimmer(18.dp)
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.5f)
+                .height(20.dp)
+                .shimmer(8.dp)
+        )
+
+        repeat(3) {
+            EpisodeItemShimmer()
+        }
+    }
+}
+
+@Composable
+private fun EpisodeItemShimmer(
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .shimmer(8.dp)
+    )
+}

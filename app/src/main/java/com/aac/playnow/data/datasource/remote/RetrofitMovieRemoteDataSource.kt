@@ -1,0 +1,26 @@
+package com.aac.playnow.data.datasource.remote
+
+import com.aac.playnow.data.model.MovieDto
+import javax.inject.Inject
+
+class RetrofitMovieRemoteDataSource @Inject constructor(
+    private val movieApi: MovieApi
+) : MovieRemoteDataSource {
+
+    override suspend fun fetchMovies(): List<MovieDto> {
+        return movieApi.getMovies().results
+    }
+
+    override suspend fun searchMovies(
+        query: String
+    ): List<MovieDto> {
+
+        if (query.isBlank()) {
+            return fetchMovies()
+        }
+
+        return movieApi.searchMovies(
+            query = query.trim()
+        ).results
+    }
+}

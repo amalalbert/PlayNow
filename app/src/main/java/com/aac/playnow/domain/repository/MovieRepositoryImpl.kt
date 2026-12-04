@@ -1,0 +1,85 @@
+package com.aac.playnow.domain.repository
+
+import com.aac.playnow.data.datasource.local.MovieLocalDataSource
+import com.aac.playnow.data.datasource.remote.MovieRemoteDataSource
+import com.aac.playnow.data.mapper.toDomain
+import com.aac.playnow.data.mapper.toEntity
+import com.aac.playnow.domain.model.Movie
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+class MovieRepositoryImpl @Inject constructor(
+    private val remoteDataSource: MovieRemoteDataSource,
+    private val localDataSource: MovieLocalDataSource
+) : MovieRepository {
+
+    override fun observeMovies(): Flow<List<Movie>> {
+        return localDataSource
+            .observeMovies()
+            .map { entities ->
+                entities.map { it.toDomain() }
+            }
+    }
+
+    override fun searchMovies(
+        query: String
+    ): Flow<List<Movie>> = flow {
+
+        if (query.isBlank()) {
+            emitAll(observeMovies())
+            return@flow
+        }
+
+        // First show locally cached results.
+        val cachedMovies = localDataSource
+            .searchMovies(query)
+            .first()
+            .map { it.toDomain() }
+
+        emit(cachedMovies)
+
+        // Then get fresh results from TMDB.
+        val remoteMovies = remoteDataSource
+            .searchMovies(query)
+            .map { it.toDomain() }
+
+        // Cache search results without deleting popular movies.
+        localDataSource.upsertMovies(
+            remoteMovies.map { it.toEntity() }
+        )
+
+        emit(remoteMovies)
+    }
+
+    override fun getMovie(movieId: String): Flow<Movie?> {
+        return localDataSource
+            .getMovie(movieId)
+            .map { entity ->
+                entity?.toDomain()
+            }
+    }
+
+    override suspend fun refreshMovies() {
+        try {
+            val remoteMovies = remoteDataSource.fetchMovies()
+
+            if (remoteMovies.isEmpty()) {
+                return
+            }
+
+            val entities = remoteMovies
+                .map { it.toDomain() }
+                .map { it.toEntity() }
+
+            localDataSource.replaceMovies(entities)
+
+        } catch (exception: CancellationException) {
+            throw exception
+        }
+    }
+}
