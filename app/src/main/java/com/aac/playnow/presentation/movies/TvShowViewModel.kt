@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,7 +55,7 @@ class TvShowViewModel @Inject constructor(
             emit(
                 TvShowUiState(
                     query = query.value,
-                    errorMessage = exception.message ?: "Unable to load TV shows"
+                    errorMessage = formatNetworkErrorMessage(exception)
                 )
             )
         }
@@ -72,6 +73,10 @@ class TvShowViewModel @Inject constructor(
         savedStateHandle["search_query"] = value
     }
 
+    fun dismissError() {
+        errorMessage.value = null
+    }
+
     fun refreshTvShows() {
         viewModelScope.launch {
             refreshing.value = true
@@ -81,10 +86,24 @@ class TvShowViewModel @Inject constructor(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                errorMessage.value = "Refresh failed: ${exception.message ?: "Unknown error"}"
+                errorMessage.value = formatNetworkErrorMessage(exception)
             } finally {
                 refreshing.value = false
             }
+        }
+    }
+
+    private fun formatNetworkErrorMessage(exception: Throwable): String {
+        val msg = exception.message ?: ""
+        return if (exception is IOException ||
+            msg.contains("Unable to resolve host", ignoreCase = true) ||
+            msg.contains("Failed to connect", ignoreCase = true) ||
+            msg.contains("timeout", ignoreCase = true) ||
+            msg.contains("No address associated with hostname", ignoreCase = true)
+        ) {
+            "Network unavailable. Showing cached TV shows."
+        } else {
+            "Unable to refresh TV shows: ${exception.localizedMessage ?: "Network error"}"
         }
     }
 }

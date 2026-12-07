@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -22,10 +23,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import com.aac.playnow.presentation.components.AnimatedEmptyState
+import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -40,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,6 +77,17 @@ fun MovieScreen(
 ) {
     val movieState by movieViewModel.uiState.collectAsStateWithLifecycle()
     val tvState by tvShowViewModel.uiState.collectAsStateWithLifecycle()
+
+    val movieListState = rememberLazyListState()
+    val tvListState = rememberLazyListState()
+
+    LaunchedEffect(movieState.query) {
+        movieListState.scrollToItem(0)
+    }
+
+    LaunchedEffect(tvState.query) {
+        tvListState.scrollToItem(0)
+    }
 
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
 
@@ -122,6 +139,15 @@ fun MovieScreen(
             }
         }
 
+        NetworkOfflineBanner(
+            errorMessage = if (selectedTabIndex == 0) movieState.errorMessage else tvState.errorMessage,
+            onDismiss = if (selectedTabIndex == 0) {
+                { movieViewModel.dismissError() }
+            } else {
+                { tvShowViewModel.dismissError() }
+            }
+        )
+
         // Shared Global Search Bar across both Tabs
         OutlinedTextField(
             value = activeQuery,
@@ -169,24 +195,6 @@ fun MovieScreen(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Movies found: ${movieState.movies.size}",
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-
-        movieState.errorMessage?.let { message ->
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
         AnimatedContent(
             targetState = selectedTabIndex,
             modifier = Modifier.weight(1f),
@@ -218,139 +226,167 @@ fun MovieScreen(
         ) { tabIndex ->
             if (tabIndex == 0) {
                 // MOVIES TAB
-
-                // Pull to Refresh Box for Movies Tab
-                PullToRefreshBox(
-                    isRefreshing = movieState.isRefreshing,
-                    onRefresh = {
-                        ConcurrentExecutionGuard.run("refresh_movies", 1000L) {
-                            movieViewModel.refreshMovies()
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (movieState.movies.isEmpty() && !movieState.isRefreshing) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (movieState.query.isBlank()) {
-                                    "No movies stored. Pull down to refresh."
-                                } else {
-                                    "No matching movies found for \"${movieState.query}\"."
-                                }
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(
-                                items = movieState.movies,
-                                key = { it.id }
-                            ) { movie ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            ConcurrentExecutionGuard.run("movie_item_${movie.id}") {
-                                                onMovieClick(movie.id)
-                                            }
-                                        }
-                                        .padding(vertical = 4.dp, horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Movies found: ${movieState.movies.size}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    PullToRefreshBox(
+                        isRefreshing = movieState.isRefreshing,
+                        onRefresh = {
+                            ConcurrentExecutionGuard.run("refresh_movies", 1000L) {
+                                movieViewModel.refreshMovies()
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        AnimatedContent(
+                            targetState = movieState.movies.isEmpty() && !movieState.isRefreshing,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = tween(350)) + scaleIn(initialScale = 0.96f, animationSpec = tween(350))) togetherWith
+                                        fadeOut(animationSpec = tween(250))
+                            },
+                            label = "movie_empty_vs_content_transition",
+                            modifier = Modifier.fillMaxSize()
+                        ) { showEmptyState ->
+                            if (showEmptyState) {
+                                AnimatedEmptyState(
+                                    title = if (movieState.query.isBlank()) "No Movies Stored" else "No Matching Movies",
+                                    message = if (movieState.query.isBlank()) {
+                                        "No movies are currently cached. Pull down to refresh the list."
+                                    } else {
+                                        "No matching movies found for \"${movieState.query}\"."
+                                    },
+                                    icon = Icons.Filled.Search,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    actionLabel = if (movieState.query.isNotBlank()) "Clear Search" else null,
+                                    onActionClick = if (movieState.query.isNotBlank()) {
+                                        { updateSearchQuery("") }
+                                    } else null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                LazyColumn(
+                                    state = movieListState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    val posterUrl = movie.posterPath?.let { path ->
-                                        if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
-                                    }
-
-                                    SubcomposeAsyncImage(
-                                        model = ImageRequest.Builder(LocalContext.current)
-                                            .data(posterUrl)
-                                            .crossfade(true)
-                                            .build(),
-                                        loading = {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(50.dp, 75.dp)
-                                                    .background(
-                                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                                        shape = RoundedCornerShape(8.dp)
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(
-                                                        20.dp
-                                                    )
-                                                )
-                                            }
-                                        },
-                                        error = {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(50.dp, 75.dp)
-                                                    .background(
-                                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                                        shape = RoundedCornerShape(8.dp)
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Image(
-                                                    painter = painterResource(R.drawable.ic_launcher_foreground),
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(36.dp)
-                                                )
-                                            }
-                                        },
-                                        contentDescription = movie.title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(50.dp, 75.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                    )
-
-                                    Column(
-                                        modifier = Modifier.weight(1f)
-                                    ) {
+                                    items(
+                                        items = movieState.movies,
+                                        key = { it.id }
+                                    ) { movie ->
                                         Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .animateItem()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    ConcurrentExecutionGuard.run("movie_item_${movie.id}") {
+                                                        onMovieClick(movie.id)
+                                                    }
+                                                }
+                                                .padding(vertical = 4.dp, horizontal = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = movie.title,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                modifier = Modifier.weight(1f)
+                                            val posterUrl = movie.posterPath?.let { path ->
+                                                if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                            }
+
+                                            SubcomposeAsyncImage(
+                                                model = ImageRequest.Builder(LocalContext.current)
+                                                    .data(posterUrl)
+                                                    .crossfade(true)
+                                                    .build(),
+                                                loading = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
+                                                },
+                                                error = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Image(
+                                                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(36.dp)
+                                                        )
+                                                    }
+                                                },
+                                                contentDescription = movie.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(50.dp, 75.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
                                             )
 
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.primaryContainer,
-                                                shape = RoundedCornerShape(8.dp)
+                                            Column(
+                                                modifier = Modifier.weight(1f)
                                             ) {
-                                                Text(
-                                                    text = "MOVIE",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    modifier = Modifier.padding(
-                                                        horizontal = 6.dp,
-                                                        vertical = 2.dp
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = movie.title,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        modifier = Modifier.weight(1f)
                                                     )
+
+                                                    Surface(
+                                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "MOVIE",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            modifier = Modifier.padding(
+                                                                horizontal = 6.dp,
+                                                                vertical = 2.dp
+                                                            )
+                                                        )
+                                                    }
+                                                }
+
+                                                Text(
+                                                    text = movie.description,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
-
-                                        Text(
-                                            text = movie.description,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
                                     }
                                 }
                             }
@@ -359,156 +395,167 @@ fun MovieScreen(
                 }
             } else {
                 // TV SHOWS TAB
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "TV Shows found: ${tvState.tvShows.size}",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "TV Shows found: ${tvState.tvShows.size}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
 
-                tvState.errorMessage?.let { message ->
-                    Text(
-                        text = message,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-
-                // Pull to Refresh Box for TV Shows Tab
-                PullToRefreshBox(
-                    isRefreshing = tvState.isRefreshing,
-                    onRefresh = {
-                        ConcurrentExecutionGuard.run("refresh_tv", 1000L) {
-                            tvShowViewModel.refreshTvShows()
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    if (tvState.tvShows.isEmpty() && !tvState.isRefreshing) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (tvState.query.isBlank()) {
-                                    "No TV shows stored. Pull down to refresh."
-                                } else {
-                                    "No matching TV shows found for \"${tvState.query}\"."
-                                }
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(
-                                items = tvState.tvShows,
-                                key = { it.id }
-                            ) { show ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            ConcurrentExecutionGuard.run("tv_item_${show.id}") {
-                                                onTvShowClick(show.id)
-                                            }
-                                        }
-                                        .padding(vertical = 4.dp, horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                    PullToRefreshBox(
+                        isRefreshing = tvState.isRefreshing,
+                        onRefresh = {
+                            ConcurrentExecutionGuard.run("refresh_tv", 1000L) {
+                                tvShowViewModel.refreshTvShows()
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        AnimatedContent(
+                            targetState = tvState.tvShows.isEmpty() && !tvState.isRefreshing,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = tween(350)) + scaleIn(initialScale = 0.96f, animationSpec = tween(350))) togetherWith
+                                        fadeOut(animationSpec = tween(250))
+                            },
+                            label = "tv_empty_vs_content_transition",
+                            modifier = Modifier.fillMaxSize()
+                        ) { showEmptyState ->
+                            if (showEmptyState) {
+                                AnimatedEmptyState(
+                                    title = if (tvState.query.isBlank()) "No TV Shows Stored" else "No Matching TV Shows",
+                                    message = if (tvState.query.isBlank()) {
+                                        "No TV shows are currently cached. Pull down to refresh the list."
+                                    } else {
+                                        "No matching TV shows found for \"${tvState.query}\"."
+                                    },
+                                    icon = Icons.Filled.Search,
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    actionLabel = if (tvState.query.isNotBlank()) "Clear Search" else null,
+                                    onActionClick = if (tvState.query.isNotBlank()) {
+                                        { updateSearchQuery("") }
+                                    } else null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                LazyColumn(
+                                    state = tvListState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    val posterUrl = show.posterPath?.let { path ->
-                                        if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
-                                    }
-
-                                    SubcomposeAsyncImage(
-                                        model = ImageRequest.Builder(LocalContext.current)
-                                            .data(posterUrl)
-                                            .crossfade(true)
-                                            .build(),
-                                        loading = {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(50.dp, 75.dp)
-                                                    .background(
-                                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                                        shape = RoundedCornerShape(8.dp)
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(
-                                                        20.dp
-                                                    )
-                                                )
-                                            }
-                                        },
-                                        error = {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(50.dp, 75.dp)
-                                                    .background(
-                                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                                        shape = RoundedCornerShape(8.dp)
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Image(
-                                                    painter = painterResource(R.drawable.ic_launcher_foreground),
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(36.dp)
-                                                )
-                                            }
-                                        },
-                                        contentDescription = show.title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(50.dp, 75.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                    )
-
-                                    Column(
-                                        modifier = Modifier.weight(1f)
-                                    ) {
+                                    items(
+                                        items = tvState.tvShows,
+                                        key = { it.id }
+                                    ) { show ->
                                         Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .animateItem()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    ConcurrentExecutionGuard.run("tv_item_${show.id}") {
+                                                        onTvShowClick(show.id)
+                                                    }
+                                                }
+                                                .padding(vertical = 4.dp, horizontal = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = show.title,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                modifier = Modifier.weight(1f)
+                                            val posterUrl = show.posterPath?.let { path ->
+                                                if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                            }
+
+                                            SubcomposeAsyncImage(
+                                                model = ImageRequest.Builder(LocalContext.current)
+                                                    .data(posterUrl)
+                                                    .crossfade(true)
+                                                    .build(),
+                                                loading = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
+                                                },
+                                                error = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Image(
+                                                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(36.dp)
+                                                        )
+                                                    }
+                                                },
+                                                contentDescription = show.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(50.dp, 75.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
                                             )
 
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                                shape = RoundedCornerShape(8.dp)
+                                            Column(
+                                                modifier = Modifier.weight(1f)
                                             ) {
-                                                Text(
-                                                    text = "TV SHOW",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                    modifier = Modifier.padding(
-                                                        horizontal = 6.dp,
-                                                        vertical = 2.dp
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = show.title,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        modifier = Modifier.weight(1f)
                                                     )
+
+                                                    Surface(
+                                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "TV SHOW",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                            modifier = Modifier.padding(
+                                                                horizontal = 6.dp,
+                                                                vertical = 2.dp
+                                                            )
+                                                        )
+                                                    }
+                                                }
+
+                                                Text(
+                                                    text = show.description,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
-
-                                        Text(
-                                            text = show.description,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
                                     }
                                 }
                             }
@@ -519,6 +566,3 @@ fun MovieScreen(
         }
     }
 }
-
-
-

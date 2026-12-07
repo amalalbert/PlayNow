@@ -1,7 +1,14 @@
 package com.aac.playnow.presentation.explore
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,9 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
+import com.aac.playnow.presentation.components.AnimatedEmptyState
+import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -25,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +56,12 @@ fun ExploreScreen(
     viewModel: ExploreViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val exploreListState = rememberLazyListState()
+
+    LaunchedEffect(state.query) {
+        exploreListState.scrollToItem(0)
+    }
 
     Column(
         modifier = Modifier
@@ -77,6 +95,10 @@ fun ExploreScreen(
             )
         }
 
+        NetworkOfflineBanner(
+            errorMessage = state.errorMessage
+        )
+
         OutlinedTextField(
             value = state.query,
             onValueChange = viewModel::onQueryChanged,
@@ -102,64 +124,77 @@ fun ExploreScreen(
             style = MaterialTheme.typography.titleMedium
         )
 
-        state.errorMessage?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
+        val exploreContentState = when {
+            state.isLoading -> "LOADING"
+            state.results.isEmpty() -> "EMPTY"
+            else -> "CONTENT"
         }
 
-        when {
-            state.isLoading -> {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    CircularProgressIndicator()
+        AnimatedContent(
+            targetState = exploreContentState,
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(350)) + scaleIn(initialScale = 0.96f, animationSpec = tween(350))) togetherWith
+                fadeOut(animationSpec = tween(250))
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            label = "explore_content_transition"
+        ) { contentType ->
+            when (contentType) {
+                "LOADING" -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
-
-            state.results.isEmpty() -> {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = if (state.query.isBlank()) {
-                            "No cached media available."
+                "EMPTY" -> {
+                    AnimatedEmptyState(
+                        title = if (state.query.isBlank()) "No Media Available" else "No Results Found",
+                        message = if (state.query.isBlank()) {
+                            "No cached movies or TV shows available to explore."
                         } else {
-                            "No results found for \"${state.query}\"."
-                        }
+                            "No matching movies or TV shows found for \"${state.query}\"."
+                        },
+                        icon = Icons.Filled.Search,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        actionLabel = if (state.query.isNotBlank()) "Clear Search" else null,
+                        onActionClick = if (state.query.isNotBlank()) {
+                            { viewModel.onQueryChanged("") }
+                        } else null,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
-            }
+                else -> {
+                    LazyColumn(
+                        state = exploreListState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(
+                            items = state.results,
+                            key = { "${it.mediaType}:${it.id}" }
+                        ) { item ->
+                            Box(modifier = Modifier.animateItem()) {
+                                MediaResultRow(
+                                    item = item,
+                                    onClick = {
+                                        ConcurrentExecutionGuard.run("explore_media_${item.mediaType}_${item.id}") {
+                                            when (item.mediaType) {
+                                                MediaType.MOVIE ->
+                                                    onMovieClick(item.id)
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(
-                        items = state.results,
-                        key = { "${it.mediaType}:${it.id}" }
-                    ) { item ->
-
-                        MediaResultRow(
-                            item = item,
-                            onClick = {
-                                ConcurrentExecutionGuard.run("explore_media_${item.mediaType}_${item.id}") {
-                                    when (item.mediaType) {
-                                        MediaType.MOVIE ->
-                                            onMovieClick(item.id)
-
-                                        MediaType.TV_SHOW ->
-                                            onTvShowClick(item.id)
+                                                MediaType.TV_SHOW ->
+                                                    onTvShowClick(item.id)
+                                            }
+                                        }
                                     }
-                                }
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }

@@ -37,9 +37,15 @@ class TvShowRepositoryImpl @Inject constructor(
         val cached = localDataSource.searchTvShows(query).first().map { it.toDomain() }
         emit(cached)
 
-        val remote = remoteDataSource.searchTvShows(query).map { it.toDomain() }
-        localDataSource.upsertTvShows(remote.map { it.toEntity() })
-        emit(remote)
+        try {
+            val remote = remoteDataSource.searchTvShows(query).map { it.toDomain() }
+            localDataSource.upsertTvShows(remote.map { it.toEntity() })
+            emit(remote)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Network search TV shows failed: ${exception.message}")
+        }
     }
 
     override fun getTvShow(id: String): Flow<TvShow?> {
