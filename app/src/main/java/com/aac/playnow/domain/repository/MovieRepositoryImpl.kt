@@ -1,10 +1,13 @@
 package com.aac.playnow.domain.repository
 
+import android.util.Log
 import com.aac.playnow.data.datasource.local.MovieLocalDataSource
 import com.aac.playnow.data.datasource.remote.MovieRemoteDataSource
+import com.aac.playnow.data.mapper.selectTrailer
 import com.aac.playnow.data.mapper.toDomain
 import com.aac.playnow.data.mapper.toEntity
 import com.aac.playnow.domain.model.Movie
+import com.aac.playnow.domain.model.Trailer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -80,6 +83,25 @@ class MovieRepositoryImpl @Inject constructor(
 
         } catch (exception: CancellationException) {
             throw exception
+        }
+    }
+
+    override suspend fun fetchTrailer(
+        movieId: String
+    ): Trailer? {
+
+        val numericId = movieId.toIntOrNull() ?: return null
+
+        return try {
+            remoteDataSource
+                .fetchMovieVideos(numericId)
+                .selectTrailer()
+
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
+            null
         }
     }
 }

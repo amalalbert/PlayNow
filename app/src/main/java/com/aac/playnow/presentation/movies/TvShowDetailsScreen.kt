@@ -44,6 +44,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.Episode
+import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.utils.shimmer
 
 @Composable
@@ -52,11 +53,13 @@ fun TvShowDetailsScreen(
     viewModel: TvShowDetailsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
 
     TvShowDetailsContent(
         uiState = uiState,
         onSeasonSelect = viewModel::selectSeason,
-        onBack = onBack
+        onBack = onBack,
+        trailerState = trailerState
     )
 }
 
@@ -65,7 +68,8 @@ fun TvShowDetailsContent(
     uiState: TvShowDetailsUiState,
     onSeasonSelect: (Int) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trailerState: TrailerUiState = TrailerUiState.Loading
 ) {
     Column(
         modifier = modifier
@@ -126,7 +130,8 @@ fun TvShowDetailsContent(
             is TvShowDetailsUiState.Success -> {
                 TvShowDetailsSuccessContent(
                     successState = uiState,
-                    onSeasonSelect = onSeasonSelect
+                    onSeasonSelect = onSeasonSelect,
+                    trailerState = trailerState
                 )
             }
         }
@@ -136,6 +141,7 @@ fun TvShowDetailsContent(
 @Composable
 private fun TvShowDetailsSuccessContent(
     successState: TvShowDetailsUiState.Success,
+    trailerState: TrailerUiState,
     onSeasonSelect: (Int) -> Unit
 ) {
     val show = successState.tvShow
@@ -199,6 +205,13 @@ private fun TvShowDetailsSuccessContent(
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
+        }
+
+        item {
+            TrailerPlayer(
+                trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
+                isLoading = trailerState is TrailerUiState.Loading
+            )
         }
 
         // Seasons Sub-Menu Title & Selector

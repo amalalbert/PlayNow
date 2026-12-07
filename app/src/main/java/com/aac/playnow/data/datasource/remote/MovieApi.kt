@@ -4,6 +4,7 @@ import com.aac.playnow.data.model.MovieDto
 import com.aac.playnow.data.model.SeasonDto
 import com.aac.playnow.data.model.TmdbMovieResponseDto
 import com.aac.playnow.data.model.TmdbTvResponseDto
+import com.aac.playnow.data.model.TmdbVideosResponseDto
 import com.aac.playnow.data.model.TvShowDto
 import retrofit2.http.GET
 import retrofit2.http.Path
@@ -62,4 +63,18 @@ interface MovieApi {
         @Path("season_number") seasonNumber: Int,
         @Query("language") language: String = "en-US"
     ): SeasonDto
+
+    @GET("movie/{movie_id}/videos")
+    suspend fun getMovieVideos(
+        @Path("movie_id") movieId: Int,
+        @Query("language") language: String = "en-US"
+    ): TmdbVideosResponseDto
+
+    @GET("tv/{series_id}/videos")
+    suspend fun getTvShowVideos(
+        @Path("series_id") seriesId: Int,
+        @Query("language") language: String = "en-US"
+    ): TmdbVideosResponseDto
+
+
 }
