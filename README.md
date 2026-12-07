@@ -8,6 +8,7 @@
 * 📽️ **Rich Movie Details**: In-depth information including synopsis, runtime, posters, and ratings.
 * ⚡ **Shimmer Loading & Smooth UI**: Custom shimmer effects and fluid Compose animations for an engaging UX.
 * 💾 **Offline Caching**: Built-in local persistence ensures data availability even with offline/low-connectivity.
+* 🎬 **YouTube Trailer Playback**: Watch official trailers seamlessly via YouTube playback right from movie and show detail views.
 
 ### 🛠️ **Tech Stack & Architecture**
 * **UI**: 🎨 Jetpack Compose (Material 3)
