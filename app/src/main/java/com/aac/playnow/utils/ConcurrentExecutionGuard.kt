@@ -1,6 +1,10 @@
 package com.aac.playnow.utils
 
+import android.os.SystemClock
+
 object ConcurrentExecutionGuard {
+
+    private val lock = Any()
     private val lastTimes = mutableMapOf<String, Long>()
 
     /**
@@ -13,13 +17,27 @@ object ConcurrentExecutionGuard {
      * @param block The lambda function to be executed if the interval has elapsed.
      */
     @Synchronized
-    fun run(key: String, interval: Long = 500L, block: () -> Unit) {
-        val now = System.currentTimeMillis()
-        val last = lastTimes[key] ?: 0L
+    fun run(
+        key: String,
+        interval: Long = 500L,
+        block: () -> Unit
+    ): Boolean {
 
-        if (now - last >= interval) {
-            lastTimes[key] = now
-            block()
+        val shouldExecute = synchronized(lock) {
+            val now = SystemClock.elapsedRealtime()
+            val last = lastTimes[key]
+
+            if (last == null || now - last >= interval) {
+                lastTimes[key] = now
+                true
+            } else {
+                false
+            }
         }
+
+        if (!shouldExecute) return false
+
+        block()
+        return true
     }
 }

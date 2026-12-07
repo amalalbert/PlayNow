@@ -1,6 +1,7 @@
 package com.aac.playnow.domain.repository
 
 import com.aac.playnow.domain.model.Movie
+import com.aac.playnow.domain.model.Trailer
 import kotlinx.coroutines.flow.Flow
 
 interface MovieRepository {
@@ -12,4 +13,5 @@ interface MovieRepository {
     fun getMovie(movieId: String): Flow<Movie?>
 
     suspend fun refreshMovies()
+    suspend fun fetchTrailer(movieId: String): Trailer?
 }

@@ -131,7 +131,7 @@ fun MovieScreen(
                 if (activeQuery.isNotEmpty()) {
                     IconButton(onClick = { updateSearchQuery("") }) {
                         Icon(
-                            imageVector = Icons.Default.Clear,
+                            imageVector = Icons.Filled.Clear,
                             contentDescription = "Clear search"
                         )
                     }

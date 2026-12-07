@@ -1,10 +1,13 @@
 package com.aac.playnow.domain.repository
 
+import android.util.Log
 import com.aac.playnow.data.datasource.local.TvShowLocalDataSource
 import com.aac.playnow.data.datasource.remote.TvShowRemoteDataSource
+import com.aac.playnow.data.mapper.selectTrailer
 import com.aac.playnow.data.mapper.toDomain
 import com.aac.playnow.data.mapper.toEntity
 import com.aac.playnow.domain.model.Season
+import com.aac.playnow.domain.model.Trailer
 import com.aac.playnow.domain.model.TvShow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -50,7 +53,8 @@ class TvShowRepositoryImpl @Inject constructor(
             dto.toDomain()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
             null
         }
     }
@@ -62,7 +66,8 @@ class TvShowRepositoryImpl @Inject constructor(
             dto.toDomain()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
             null
         }
     }
@@ -76,6 +81,25 @@ class TvShowRepositoryImpl @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        }
+    }
+
+    override suspend fun fetchTrailer(
+        tvShowId: String
+    ): Trailer? {
+
+        val numericId = tvShowId.toIntOrNull() ?: return null
+
+        return try {
+            remoteDataSource
+                .fetchTvShowVideos(numericId)
+                .selectTrailer()
+
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} " )
+            null
         }
     }
 }

@@ -2,6 +2,7 @@ package com.aac.playnow.data.datasource.remote
 
 import com.aac.playnow.data.model.EpisodeDto
 import com.aac.playnow.data.model.SeasonDto
+import com.aac.playnow.data.model.TmdbVideoDto
 import com.aac.playnow.data.model.TvShowDto
 import javax.inject.Inject
 
@@ -93,5 +94,9 @@ class FakeTvShowRemoteDataSource @Inject constructor() : TvShowRemoteDataSource 
         val show = fetchTvShowDetails(seriesId)
         return show.seasons?.firstOrNull { it.seasonNumber == seasonNumber }
             ?: SeasonDto(id = 0, seasonNumber = seasonNumber, name = "Season $seasonNumber", episodes = emptyList())
+    }
+
+    override suspend fun fetchTvShowVideos(seriesId: Int): List<TmdbVideoDto> {
+        TODO("Not yet implemented")
     }
 }
