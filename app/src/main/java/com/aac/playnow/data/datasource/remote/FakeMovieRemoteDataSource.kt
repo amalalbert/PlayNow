@@ -1,6 +1,7 @@
 package com.aac.playnow.data.datasource.remote
 
 import com.aac.playnow.data.model.MovieDto
+import com.aac.playnow.data.model.TmdbVideoDto
 import kotlinx.coroutines.delay
 import java.io.IOException
 import javax.inject.Inject
@@ -59,5 +60,9 @@ class FakeMovieRemoteDataSource @Inject constructor() : MovieRemoteDataSource {
                 ignoreCase = true
             )
         }
+    }
+
+    override suspend fun fetchMovieVideos(movieId: Int): List<TmdbVideoDto> {
+        TODO("Not yet implemented")
     }
 }

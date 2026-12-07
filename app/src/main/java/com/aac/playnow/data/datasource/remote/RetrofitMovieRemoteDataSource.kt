@@ -1,6 +1,7 @@
 package com.aac.playnow.data.datasource.remote
 
 import com.aac.playnow.data.model.MovieDto
+import com.aac.playnow.data.model.TmdbVideoDto
 import javax.inject.Inject
 
 class RetrofitMovieRemoteDataSource @Inject constructor(
@@ -22,5 +23,11 @@ class RetrofitMovieRemoteDataSource @Inject constructor(
         return movieApi.searchMovies(
             query = query.trim()
         ).results
+    }
+
+    override suspend fun fetchMovieVideos(
+        movieId: Int
+    ): List<TmdbVideoDto> {
+        return movieApi.getMovieVideos(movieId).results
     }
 }

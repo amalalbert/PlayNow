@@ -39,6 +39,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.Movie
+import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.utils.shimmer
 
 @Composable
@@ -47,18 +48,21 @@ fun MovieDetailsScreen(
     viewModel: MovieDetailsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
 
     MovieDetailsContent(
         uiState = uiState,
-        onBack = onBack
+        onBack = onBack,
+        trailerState = trailerState
     )
 }
 
 @Composable
 fun MovieDetailsContent(
+    modifier: Modifier = Modifier,
     uiState: MovieDetailsUiState,
+    trailerState: TrailerUiState = TrailerUiState.Loading,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
@@ -110,7 +114,10 @@ fun MovieDetailsContent(
             }
 
             is MovieDetailsUiState.Success -> {
-                MovieDetailInfo(movie = uiState.movie)
+                MovieDetailInfo(
+                    movie = uiState.movie,
+                    trailerState = trailerState
+                )
             }
         }
     }
@@ -180,7 +187,8 @@ private fun MovieDetailsShimmer(
 @Composable
 private fun MovieDetailInfo(
     movie: Movie,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trailerState: TrailerUiState,
 ) {
     val context = LocalContext.current
     val posterUrl = movie.posterPath?.let { path ->
@@ -252,6 +260,11 @@ private fun MovieDetailInfo(
         Text(
             text = "Overview",
             style = MaterialTheme.typography.titleMedium
+        )
+
+        TrailerPlayer(
+            trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
+            isLoading = trailerState is TrailerUiState.Loading
         )
 
         Text(

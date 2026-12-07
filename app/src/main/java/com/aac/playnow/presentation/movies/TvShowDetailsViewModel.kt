@@ -1,5 +1,6 @@
 package com.aac.playnow.presentation.movies
 
+import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @Immutable
 sealed interface TvShowDetailsUiState {
@@ -26,6 +28,7 @@ sealed interface TvShowDetailsUiState {
         val currentSeason: Season? = null,
         val isLoadingSeason: Boolean = false
     ) : TvShowDetailsUiState
+
     data class Error(val message: String) : TvShowDetailsUiState
 }
 
@@ -44,6 +47,12 @@ class TvShowDetailsViewModel @Inject constructor(
     private val isInitialLoading = MutableStateFlow(true)
     private val error = MutableStateFlow<String?>(null)
 
+    private val _trailerState =
+        MutableStateFlow<TrailerUiState>(TrailerUiState.Loading)
+
+    val trailerState: StateFlow<TrailerUiState> =
+        _trailerState
+
     val uiState: StateFlow<TvShowDetailsUiState> = combine(
         tvShow,
         selectedSeasonNumber,
@@ -55,6 +64,7 @@ class TvShowDetailsViewModel @Inject constructor(
         @Suppress("UNCHECKED_CAST")
         val show = flows[0] as TvShow?
         val seasonNum = flows[1] as Int
+
         @Suppress("UNCHECKED_CAST")
         val seasonObj = flows[2] as Season?
         val loadingSeason = flows[3] as Boolean
@@ -70,6 +80,7 @@ class TvShowDetailsViewModel @Inject constructor(
                 currentSeason = seasonObj,
                 isLoadingSeason = loadingSeason
             )
+
             else -> TvShowDetailsUiState.Error("TV Show not found")
         }
     }.stateIn(
@@ -80,13 +91,15 @@ class TvShowDetailsViewModel @Inject constructor(
 
     init {
         loadTvShowDetails()
+        loadTrailer()
     }
 
     private fun loadTvShowDetails() {
         viewModelScope.launch {
             isInitialLoading.value = true
             error.value = null
-            val details = repository.fetchTvShowDetails(tvShowId) ?: repository.getTvShow(tvShowId).firstOrNull()
+            val details = repository.fetchTvShowDetails(tvShowId) ?: repository.getTvShow(tvShowId)
+                .firstOrNull()
 
             if (details != null) {
                 tvShow.value = details
@@ -106,6 +119,21 @@ class TvShowDetailsViewModel @Inject constructor(
             val season = repository.fetchSeasonDetails(tvShowId, seasonNumber)
             currentSeason.value = season
             isLoadingSeason.value = false
+        }
+    }
+
+    private fun loadTrailer() {
+        viewModelScope.launch {
+            _trailerState.value = try {
+                TrailerUiState.Ready(
+                    repository.fetchTrailer(tvShowId)
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
+                TrailerUiState.Ready(null)
+            }
         }
     }
 }
