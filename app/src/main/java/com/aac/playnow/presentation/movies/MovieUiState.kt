@@ -7,5 +7,6 @@ data class MovieUiState(
     val movies: List<Movie> = emptyList(),
     val query: String = "",
     val isRefreshing: Boolean = false,
+    val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
