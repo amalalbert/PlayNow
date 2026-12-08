@@ -7,16 +7,22 @@ import com.aac.playnow.domain.repository.TvShowRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -27,13 +33,38 @@ class TvShowViewModel @Inject constructor(
 
     private val query = savedStateHandle.getStateFlow("search_query", "")
     private val refreshing = MutableStateFlow(false)
+    private val loading = MutableStateFlow(false)
     private val errorMessage = MutableStateFlow<String?>(null)
 
     private val tvShows = query.flatMapLatest { searchQuery ->
         if (searchQuery.isBlank()) {
             repository.observeTvShows()
         } else {
-            repository.searchTvShows(searchQuery)
+            flow {
+                loading.value = true
+                errorMessage.value = null
+
+                // Debounce inside flatMapLatest.
+                // A new query immediately cancels this operation.
+                delay(350.milliseconds)
+
+                emitAll(repository.searchTvShows(searchQuery))
+            }
+                .catch { exception ->
+                    if (exception is CancellationException) {
+                        throw exception
+                    }
+
+                    errorMessage.value = formatNetworkErrorMessage(exception)
+                    emit(emptyList())
+                }
+                .onCompletion { cause ->
+                    // Only reset loading after normal completion.
+                    // Don't reset it when a newer query cancels this one.
+                    if (cause == null) {
+                        loading.value = false
+                    }
+                }
         }
     }
 
@@ -41,12 +72,14 @@ class TvShowViewModel @Inject constructor(
         tvShows,
         query,
         refreshing,
+        loading,
         errorMessage
-    ) { showList, searchQuery, isRefreshing, error ->
+    ) { showList, searchQuery, isRefreshing, isLoadingState, error ->
         TvShowUiState(
             tvShows = showList,
             query = searchQuery,
             isRefreshing = isRefreshing,
+            isLoading = isRefreshing || isLoadingState,
             errorMessage = error
         )
     }
@@ -68,6 +101,8 @@ class TvShowViewModel @Inject constructor(
     init {
         refreshTvShows()
     }
+
+    private var searchJob: Job? = null
 
     fun onSearchQueryChanged(value: String) {
         savedStateHandle["search_query"] = value

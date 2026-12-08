@@ -263,7 +263,7 @@ fun MovieScreen(
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             val showEmptyMovies =
-                                movieState.movies.isEmpty() && !movieState.isRefreshing
+                                movieState.movies.isEmpty() && !movieState.isLoading
 
                             LazyColumn(
                                 state = movieListState,
@@ -428,7 +428,7 @@ fun MovieScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            val showEmptyTv = tvState.tvShows.isEmpty() && !tvState.isRefreshing
+                            val showEmptyTv = tvState.tvShows.isEmpty() && !tvState.isRefreshing && !tvState.isLoading
 
                             LazyColumn(
                                 state = tvListState,

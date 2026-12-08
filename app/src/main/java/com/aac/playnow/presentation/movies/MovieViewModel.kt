@@ -8,16 +8,29 @@ import com.aac.playnow.domain.usecase.SearchMoviesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.count
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -31,26 +44,61 @@ class MovieViewModel @Inject constructor(
         savedStateHandle.getStateFlow("search_query", "")
 
     private val refreshing = MutableStateFlow(false)
+    private val loading = MutableStateFlow(false)
 
     private val errorMessage =
         MutableStateFlow<String?>(null)
 
+    @OptIn(FlowPreview::class)
+
     private val movies = query.flatMapLatest { searchQuery ->
-        searchMovies(searchQuery)
+
+        if (searchQuery.isBlank()) {
+            searchMovies(searchQuery)
+        } else {
+            flow {
+                loading.value = true
+                errorMessage.value = null
+
+                // Debounce inside flatMapLatest.
+                // A new query immediately cancels this operation.
+                delay(350.milliseconds)
+
+                emitAll(searchMovies(searchQuery))
+            }
+                .catch { exception ->
+                    if (exception is CancellationException) {
+                        throw exception
+                    }
+
+                    errorMessage.value = formatNetworkErrorMessage(exception)
+                    emit(emptyList())
+                }
+                .onCompletion { cause ->
+                    // Only reset loading after normal completion.
+                    // Don't reset it when a newer query cancels this one.
+                    if (cause == null) {
+                        loading.value = false
+                    }
+                }
+        }
     }
+
 
     val uiState: StateFlow<MovieUiState> =
         combine(
             movies,
             query,
             refreshing,
+            loading,
             errorMessage
-        ) { movieList, searchQuery, isRefreshing, error ->
+        ) { movieList, searchQuery, isRefreshing, isLoadingState, error ->
 
             MovieUiState(
                 movies = movieList,
                 query = searchQuery,
                 isRefreshing = isRefreshing,
+                isLoading = isRefreshing || isLoadingState,
                 errorMessage = error
             )
         }
@@ -75,6 +123,8 @@ class MovieViewModel @Inject constructor(
     init {
         refreshMovies()
     }
+
+    private var searchJob: Job? = null
 
     fun onSearchQueryChanged(value: String) {
         savedStateHandle["search_query"] = value
