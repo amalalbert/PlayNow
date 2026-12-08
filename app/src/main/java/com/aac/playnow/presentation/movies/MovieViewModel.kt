@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,8 +62,7 @@ class MovieViewModel @Inject constructor(
                 emit(
                     MovieUiState(
                         query = query.value,
-                        errorMessage = exception.message
-                            ?: "Unable to read movies from storage"
+                        errorMessage = formatNetworkErrorMessage(exception)
                     )
                 )
             }
@@ -80,6 +80,10 @@ class MovieViewModel @Inject constructor(
         savedStateHandle["search_query"] = value
     }
 
+    fun dismissError() {
+        errorMessage.value = null
+    }
+
     fun refreshMovies() {
         viewModelScope.launch {
             refreshing.value = true
@@ -90,11 +94,24 @@ class MovieViewModel @Inject constructor(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                errorMessage.value =
-                    "Refresh failed: ${exception.message ?: "Unknown error"}"
+                errorMessage.value = formatNetworkErrorMessage(exception)
             } finally {
                 refreshing.value = false
             }
+        }
+    }
+
+    private fun formatNetworkErrorMessage(exception: Throwable): String {
+        val msg = exception.message ?: ""
+        return if (exception is IOException ||
+            msg.contains("Unable to resolve host", ignoreCase = true) ||
+            msg.contains("Failed to connect", ignoreCase = true) ||
+            msg.contains("timeout", ignoreCase = true) ||
+            msg.contains("No address associated with hostname", ignoreCase = true)
+        ) {
+            "Network unavailable. Showing cached movies."
+        } else {
+            "Unable to refresh movies: ${exception.localizedMessage ?: "Network error"}"
         }
     }
 }

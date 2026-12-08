@@ -46,17 +46,23 @@ class MovieRepositoryImpl @Inject constructor(
 
         emit(cachedMovies)
 
-        // Then get fresh results from TMDB.
-        val remoteMovies = remoteDataSource
-            .searchMovies(query)
-            .map { it.toDomain() }
+        // Then get fresh results from TMDB if network is available.
+        try {
+            val remoteMovies = remoteDataSource
+                .searchMovies(query)
+                .map { it.toDomain() }
 
-        // Cache search results without deleting popular movies.
-        localDataSource.upsertMovies(
-            remoteMovies.map { it.toEntity() }
-        )
+            // Cache search results without deleting popular movies.
+            localDataSource.upsertMovies(
+                remoteMovies.map { it.toEntity() }
+            )
 
-        emit(remoteMovies)
+            emit(remoteMovies)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Network search movies failed: ${exception.message}")
+        }
     }
 
     override fun getMovie(movieId: String): Flow<Movie?> {

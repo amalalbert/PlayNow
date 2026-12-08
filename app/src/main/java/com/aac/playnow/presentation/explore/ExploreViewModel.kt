@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -53,8 +54,7 @@ class ExploreViewModel @Inject constructor(
 
                     emit(
                         ExploreUiState(
-                            errorMessage = exception.message
-                                ?: "Unable to search media"
+                            errorMessage = formatNetworkErrorMessage(exception)
                         )
                     )
                 }
@@ -74,5 +74,19 @@ class ExploreViewModel @Inject constructor(
 
     fun onQueryChanged(value: String) {
         savedStateHandle["explore_query"] = value
+    }
+
+    private fun formatNetworkErrorMessage(exception: Throwable): String {
+        val msg = exception.message ?: ""
+        return if (exception is IOException ||
+            msg.contains("Unable to resolve host", ignoreCase = true) ||
+            msg.contains("Failed to connect", ignoreCase = true) ||
+            msg.contains("timeout", ignoreCase = true) ||
+            msg.contains("No address associated with hostname", ignoreCase = true)
+        ) {
+            "Network unavailable. Displaying cached media."
+        } else {
+            "Search error: ${exception.localizedMessage ?: "Unable to search media"}"
+        }
     }
 }
