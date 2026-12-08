@@ -1,11 +1,5 @@
 package com.aac.playnow.presentation.explore
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
-import com.aac.playnow.presentation.components.AnimatedEmptyState
-import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -34,19 +26,22 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aac.playnow.domain.model.MediaSearchResult
 import com.aac.playnow.domain.model.MediaType
+import com.aac.playnow.presentation.components.AnimatedEmptyState
+import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import com.aac.playnow.presentation.movies.MoviePoster
 import com.aac.playnow.utils.ConcurrentExecutionGuard
+import com.aac.playnow.utils.scrollToTopSafely
 
 @Composable
 fun ExploreScreen(
@@ -59,9 +54,16 @@ fun ExploreScreen(
 
     val exploreListState = rememberLazyListState()
 
-    LaunchedEffect(state.query) {
-        exploreListState.scrollToItem(0)
+    LaunchedEffect(state.query, state.results, state.isLoading) {
+        if (state.query.isNotEmpty() || state.results.isNotEmpty()) {
+            if (!state.isLoading) {
+                exploreListState.scrollToTopSafely()
+            } else {
+                exploreListState.scrollToTopSafely()
+            }
+        }
     }
+
 
     Column(
         modifier = Modifier
@@ -124,79 +126,67 @@ fun ExploreScreen(
             style = MaterialTheme.typography.titleMedium
         )
 
-        val exploreContentState = when {
-            state.isLoading -> "LOADING"
-            state.results.isEmpty() -> "EMPTY"
-            else -> "CONTENT"
-        }
-
-        AnimatedContent(
-            targetState = exploreContentState,
-            transitionSpec = {
-                (fadeIn(animationSpec = tween(350)) + scaleIn(initialScale = 0.96f, animationSpec = tween(350))) togetherWith
-                fadeOut(animationSpec = tween(250))
-            },
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            label = "explore_content_transition"
-        ) { contentType ->
-            when (contentType) {
-                "LOADING" -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-                "EMPTY" -> {
-                    AnimatedEmptyState(
-                        title = if (state.query.isBlank()) "No Media Available" else "No Results Found",
-                        message = if (state.query.isBlank()) {
-                            "No cached movies or TV shows available to explore."
-                        } else {
-                            "No matching movies or TV shows found for \"${state.query}\"."
-                        },
-                        icon = Icons.Filled.Search,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        actionLabel = if (state.query.isNotBlank()) "Clear Search" else null,
-                        onActionClick = if (state.query.isNotBlank()) {
-                            { viewModel.onQueryChanged("") }
-                        } else null,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                else -> {
-                    LazyColumn(
-                        state = exploreListState,
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(
-                            items = state.results,
-                            key = { "${it.mediaType}:${it.id}" }
-                        ) { item ->
-                            Box(modifier = Modifier.animateItem()) {
-                                MediaResultRow(
-                                    item = item,
-                                    onClick = {
-                                        ConcurrentExecutionGuard.run("explore_media_${item.mediaType}_${item.id}") {
-                                            when (item.mediaType) {
-                                                MediaType.MOVIE ->
-                                                    onMovieClick(item.id)
+                .weight(1f)
+        ) {
+            val showEmptyExplore = state.results.isEmpty() && !state.isLoading
 
-                                                MediaType.TV_SHOW ->
-                                                    onTvShowClick(item.id)
-                                            }
-                                        }
+            LazyColumn(
+                state = exploreListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(if (showEmptyExplore || state.isLoading) 0f else 1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(
+                    items = state.results,
+                    key = { "${it.mediaType}:${it.id}" }
+                ) { item ->
+                    Box(modifier = Modifier.animateItem()) {
+                        MediaResultRow(
+                            item = item,
+                            onClick = {
+                                ConcurrentExecutionGuard.run("explore_media_${item.mediaType}_${item.id}") {
+                                    when (item.mediaType) {
+                                        MediaType.MOVIE ->
+                                            onMovieClick(item.id)
+
+                                        MediaType.TV_SHOW ->
+                                            onTvShowClick(item.id)
                                     }
-                                )
+                                }
                             }
-                        }
+                        )
                     }
                 }
+            }
+
+            if (state.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (showEmptyExplore) {
+                AnimatedEmptyState(
+                    title = if (state.query.isBlank()) "No Media Available" else "No Results Found",
+                    message = if (state.query.isBlank()) {
+                        "No cached movies or TV shows available to explore."
+                    } else {
+                        "No matching movies or TV shows found for \"${state.query}\"."
+                    },
+                    icon = Icons.Filled.Search,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    actionLabel = if (state.query.isNotBlank()) "Clear Search" else null,
+                    onActionClick = if (state.query.isNotBlank()) {
+                        { viewModel.onQueryChanged("") }
+                    } else null,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }
