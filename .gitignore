@@ -14,7 +14,29 @@
 .cxx
 local.properties
 
+# Local configuration and secrets
+local.properties
+secrets.properties
+.env
+.env.*
+
 # Signing credentials
-keystore.properties
 *.jks
 *.keystore
+keystore.properties
+
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db
