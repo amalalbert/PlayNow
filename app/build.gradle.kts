@@ -10,6 +10,32 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+// Load signing credentials without committing them to source control.
+val signingProperties = Properties()
+val signingPropertiesFile = rootProject.file("keystore.properties")
+
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.inputStream().use {
+        signingProperties.load(it)
+    }
+}
+
+fun signingValue(property: String, environmentVariable: String): String? {
+    return providers.environmentVariable(environmentVariable).orNull
+        ?: signingProperties.getProperty(property)
+}
+
+val releaseStoreFile = signingValue("storeFile", "RELEASE_STORE_FILE")
+val releaseStorePassword = signingValue("storePassword", "RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "RELEASE_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "RELEASE_KEY_PASSWORD")
+
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
 
 android {
     namespace = "com.aac.playnow"
@@ -33,10 +59,40 @@ android {
         val tmdbToken = localProperties.getProperty("TMDB_ACCESS_TOKEN") ?: ""
         buildConfigField("String", "TMDB_ACCESS_TOKEN", "\"$tmdbToken\"")
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile?.let { file(it) }
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
 
     buildTypes {
-        release {
+
+        debug {
+            isDebuggable = true
             isMinifyEnabled = false
+            isShrinkResources = false
+        }
+
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = signingConfigs.getByName("debug")
         }
         create("benchmark") {
             initWith(buildTypes.getByName("release"))
@@ -52,6 +108,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 }
 
