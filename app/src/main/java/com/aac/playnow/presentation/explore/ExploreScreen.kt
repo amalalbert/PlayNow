@@ -101,7 +101,8 @@ fun ExploreScreen(
         }
 
         NetworkOfflineBanner(
-            errorMessage = state.errorMessage
+            errorMessage = state.errorMessage,
+            onDismiss = { viewModel.dismissError() }
         )
         val textSelectionColors = TextSelectionColors(
             handleColor = MaterialTheme.colorScheme.onPrimary,
