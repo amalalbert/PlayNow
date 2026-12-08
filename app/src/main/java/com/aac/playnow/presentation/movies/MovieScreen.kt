@@ -1,11 +1,9 @@
 package com.aac.playnow.presentation.movies
 
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -26,12 +24,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import com.aac.playnow.presentation.components.AnimatedEmptyState
-import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -46,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +65,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
+import com.aac.playnow.presentation.components.AnimatedEmptyState
+import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import com.aac.playnow.utils.ConcurrentExecutionGuard
 import com.aac.playnow.utils.scrollToTopSafely
 
@@ -150,35 +151,42 @@ fun MovieScreen(
                 { tvShowViewModel.dismissError() }
             }
         )
-
-        // Shared Global Search Bar across both Tabs
-        OutlinedTextField(
-            value = activeQuery,
-            onValueChange = { updateSearchQuery(it) },
-            label = { Text("Search Movies & TV Shows") },
-            trailingIcon = {
-                if (activeQuery.isNotEmpty()) {
-                    IconButton(onClick = { updateSearchQuery("") }) {
-                        Icon(
-                            imageVector = Icons.Filled.Clear,
-                            contentDescription = "Clear search"
-                        )
-                    }
-                }
-            },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.onPrimary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.onPrimary,
-                cursorColor = MaterialTheme.colorScheme.onPrimary,
-                focusedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
-                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
-                focusedTextColor = MaterialTheme.colorScheme.onPrimary,
-                unfocusedTextColor = MaterialTheme.colorScheme.onPrimary,
-                focusedLabelColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+        val textSelectionColors = TextSelectionColors(
+            handleColor = MaterialTheme.colorScheme.onPrimary,
+            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
         )
+        CompositionLocalProvider(
+            LocalTextSelectionColors provides textSelectionColors
+        ) {
+            // Shared Global Search Bar across both Tabs
+            OutlinedTextField(
+                value = activeQuery,
+                onValueChange = { updateSearchQuery(it) },
+                label = { Text("Search Movies & TV Shows") },
+                trailingIcon = {
+                    if (activeQuery.isNotEmpty()) {
+                        IconButton(onClick = { updateSearchQuery("") }) {
+                            Icon(
+                                imageVector = Icons.Filled.Clear,
+                                contentDescription = "Clear search"
+                            )
+                        }
+                    }
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.onPrimary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onPrimary,
+                    cursorColor = MaterialTheme.colorScheme.onPrimary,
+                    focusedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
+                    unfocusedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
+                    focusedTextColor = MaterialTheme.colorScheme.onPrimary,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onPrimary,
+                    focusedLabelColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
 
         // Demarcation Tabs: MOVIES vs TV SHOWS
         PrimaryTabRow(
@@ -254,7 +262,8 @@ fun MovieScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            val showEmptyMovies = movieState.movies.isEmpty() && !movieState.isRefreshing
+                            val showEmptyMovies =
+                                movieState.movies.isEmpty() && !movieState.isRefreshing
 
                             LazyColumn(
                                 state = movieListState,
