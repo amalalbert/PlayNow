@@ -10,32 +10,22 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
-// Load signing credentials without committing them to source control.
-val signingProperties = Properties()
-val signingPropertiesFile = rootProject.file("keystore.properties")
+// Load signing properties and local properties
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
 
-if (signingPropertiesFile.exists()) {
-    signingPropertiesFile.inputStream().use {
-        signingProperties.load(it)
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use {
+        localProperties.load(it)
     }
 }
 
-fun signingValue(property: String, environmentVariable: String): String? {
-    return providers.environmentVariable(environmentVariable).orNull
-        ?: signingProperties.getProperty(property)
-}
+val releaseStoreFilePath = localProperties.getProperty("storeFile") ?: "playnow-release.jks"
+val releaseStorePassword = localProperties.getProperty("storePassword") ?: "playnow"
+val releaseKeyAlias = localProperties.getProperty("keyAlias") ?: "playnow"
+val releaseKeyPassword = localProperties.getProperty("keyPassword") ?: "playnow"
 
-val releaseStoreFile = signingValue("storeFile", "RELEASE_STORE_FILE")
-val releaseStorePassword = signingValue("storePassword", "RELEASE_STORE_PASSWORD")
-val releaseKeyAlias = signingValue("keyAlias", "RELEASE_KEY_ALIAS")
-val releaseKeyPassword = signingValue("keyPassword", "RELEASE_KEY_PASSWORD")
-
-val hasReleaseSigning = listOf(
-    releaseStoreFile,
-    releaseStorePassword,
-    releaseKeyAlias,
-    releaseKeyPassword
-).all { !it.isNullOrBlank() }
+val releaseKeystoreFile = rootProject.file(releaseStoreFilePath)
 
 android {
     namespace = "com.aac.playnow"
@@ -50,28 +40,20 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val localProperties = Properties()
-        val localPropertiesFile = rootProject.file("local.properties")
-        if (localPropertiesFile.exists()) {
-            localPropertiesFile.inputStream().use { localProperties.load(it) }
-        }
-
         val tmdbToken = localProperties.getProperty("TMDB_ACCESS_TOKEN") ?: ""
         buildConfigField("String", "TMDB_ACCESS_TOKEN", "\"$tmdbToken\"")
     }
+
     signingConfigs {
-        if (hasReleaseSigning) {
-            create("release") {
-                storeFile = releaseStoreFile?.let { file(it) }
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
-            }
+        create("release") {
+            storeFile = releaseKeystoreFile
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
         }
     }
 
     buildTypes {
-
         debug {
             isDebuggable = true
             isMinifyEnabled = false
@@ -85,14 +67,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            }
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
         create("benchmark") {
             initWith(buildTypes.getByName("release"))
