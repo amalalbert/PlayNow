@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -54,12 +56,15 @@ fun TvShowDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
+    val isWatched by viewModel.isWatched.collectAsStateWithLifecycle()
 
     TvShowDetailsContent(
         uiState = uiState,
         onSeasonSelect = viewModel::selectSeason,
         onBack = onBack,
-        trailerState = trailerState
+        trailerState = trailerState,
+        isWatched = isWatched,
+        onToggleWatched = viewModel::toggleWatched
     )
 }
 
@@ -69,7 +74,9 @@ fun TvShowDetailsContent(
     onSeasonSelect: (Int) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    trailerState: TrailerUiState = TrailerUiState.Loading
+    trailerState: TrailerUiState = TrailerUiState.Loading,
+    isWatched: Boolean = false,
+    onToggleWatched: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -92,18 +99,41 @@ fun TvShowDetailsContent(
                 )
             }
 
-            // Demarcation Badge
-            Surface(
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                shape = RoundedCornerShape(16.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "TV SHOW",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                FilterChip(
+                    selected = isWatched,
+                    onClick = onToggleWatched,
+                    label = {
+                        Text(
+                            text = if (isWatched) "Watched" else "Mark Watched",
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (isWatched) Icons.Filled.Clear else Icons.Filled.PlayArrow,
+                            contentDescription = "Watched status",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 )
+
+                // Demarcation Badge
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        text = "TV SHOW",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 

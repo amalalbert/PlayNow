@@ -5,8 +5,12 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aac.playnow.domain.model.MediaType
 import com.aac.playnow.domain.model.Movie
+import com.aac.playnow.domain.model.WatchedMedia
 import com.aac.playnow.domain.repository.MovieRepository
+import com.aac.playnow.domain.usecase.ObserveWatchedStatusUseCase
+import com.aac.playnow.domain.usecase.ToggleWatchedMediaUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,11 +38,21 @@ sealed interface MovieDetailsUiState {
 @HiltViewModel
 class MovieDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val repository: MovieRepository
+    private val repository: MovieRepository,
+    private val observeWatchedStatus: ObserveWatchedStatusUseCase,
+    private val toggleWatchedMedia: ToggleWatchedMediaUseCase
 ) : ViewModel() {
 
     private val movieId: String =
         checkNotNull(savedStateHandle["movieId"])
+
+    val isWatched: StateFlow<Boolean> =
+        observeWatchedStatus(movieId, MediaType.MOVIE.name)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = false
+            )
 
     val uiState: StateFlow<MovieDetailsUiState> =
         repository.getMovie(movieId)
@@ -63,6 +77,19 @@ class MovieDetailsViewModel @Inject constructor(
 
     init {
         loadTrailer()
+    }
+
+    fun toggleWatched() {
+        val currentMovie = (uiState.value as? MovieDetailsUiState.Success)?.movie ?: return
+        viewModelScope.launch {
+            val item = WatchedMedia(
+                mediaId = currentMovie.id,
+                mediaType = MediaType.MOVIE,
+                title = currentMovie.title,
+                posterPath = currentMovie.posterPath
+            )
+            toggleWatchedMedia(item, isWatched.value)
+        }
     }
 
     private fun loadTrailer() {
