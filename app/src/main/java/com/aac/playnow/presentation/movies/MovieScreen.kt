@@ -48,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
+import com.aac.playnow.presentation.components.AboutDialog
 import com.aac.playnow.presentation.components.AnimatedEmptyState
 import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import com.aac.playnow.utils.ConcurrentExecutionGuard
@@ -102,6 +104,14 @@ fun MovieScreen(
         tvShowViewModel.onSearchQueryChanged(newQuery)
     }
 
+    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showAboutDialog) {
+        AboutDialog(
+            onDismiss = { showAboutDialog = false }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -113,22 +123,31 @@ fun MovieScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = "Logo",
-                tint = MaterialTheme.colorScheme.primary,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-            )
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showAboutDialog = true }
+                    .padding(vertical = 4.dp, horizontal = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = "Logo",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                )
 
-            Text(
-                text = "PlayNow",
-                style = MaterialTheme.typography.headlineMedium
-            )
+                Text(
+                    text = "PlayNow",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 
