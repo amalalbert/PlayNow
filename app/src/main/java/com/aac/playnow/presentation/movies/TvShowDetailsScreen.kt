@@ -25,13 +25,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
@@ -57,7 +58,11 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.Episode
+import com.aac.playnow.domain.model.WatchStatus
+import com.aac.playnow.domain.model.WatchedEpisode
+import com.aac.playnow.presentation.components.MarkAllEpisodesConfirmationDialog
 import com.aac.playnow.presentation.components.TrailerPlayer
+import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
 
 @Composable
@@ -67,15 +72,36 @@ fun TvShowDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
-    val isWatched by viewModel.isWatched.collectAsStateWithLifecycle()
+    val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
+    val watchedEpisodes by viewModel.watchedEpisodes.collectAsStateWithLifecycle()
+
+    var showQuirkDialog by remember { mutableStateOf(false) }
+
+    if (showQuirkDialog) {
+        MarkAllEpisodesConfirmationDialog(
+            onConfirm = {
+                showQuirkDialog = false
+                viewModel.markAllEpisodesAndShowCompleted()
+            },
+            onDismiss = { showQuirkDialog = false }
+        )
+    }
 
     TvShowDetailsContent(
         uiState = uiState,
         onSeasonSelect = viewModel::selectSeason,
         onBack = onBack,
         trailerState = trailerState,
-        isWatched = isWatched,
-        onToggleWatched = viewModel::toggleWatched
+        watchStatus = watchStatus,
+        watchedEpisodes = watchedEpisodes,
+        onSelectStatus = { newStatus ->
+            if (newStatus == WatchStatus.COMPLETED) {
+                showQuirkDialog = true
+            } else {
+                viewModel.selectWatchStatus(newStatus)
+            }
+        },
+        onToggleEpisodeWatched = viewModel::toggleEpisodeCompletion
     )
 }
 
@@ -86,8 +112,10 @@ fun TvShowDetailsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
-    isWatched: Boolean = false,
-    onToggleWatched: () -> Unit = {}
+    watchStatus: WatchStatus = WatchStatus.NOT_WATCHED,
+    watchedEpisodes: List<WatchedEpisode> = emptyList(),
+    onSelectStatus: (WatchStatus) -> Unit = {},
+    onToggleEpisodeWatched: (Episode) -> Unit = {}
 ) {
     var selectedEpisodeForDetail by remember { mutableStateOf<Episode?>(null) }
 
@@ -117,24 +145,9 @@ fun TvShowDetailsContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
-                        selected = isWatched,
-                        onClick = onToggleWatched,
-                        label = {
-                            Text(
-                                text = if (isWatched) "Watched" else "Mark Watched",
-                                color = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = if (isWatched) Icons.Filled.Clear else Icons.Filled.PlayArrow,
-                                tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
-                                contentDescription = "Watched status",
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                    WatchStatusSelector(
+                        status = watchStatus,
+                        onStatusSelected = onSelectStatus
                     )
 
                     // Demarcation Badge
@@ -178,6 +191,8 @@ fun TvShowDetailsContent(
                         successState = uiState,
                         onSeasonSelect = onSeasonSelect,
                         trailerState = trailerState,
+                        watchedEpisodes = watchedEpisodes,
+                        onToggleEpisodeWatched = onToggleEpisodeWatched,
                         onEpisodeClick = { episode ->
                             selectedEpisodeForDetail = episode
                         }
@@ -245,6 +260,8 @@ private fun TvShowDetailsSuccessContent(
     successState: TvShowDetailsUiState.Success,
     trailerState: TrailerUiState,
     onSeasonSelect: (Int) -> Unit,
+    watchedEpisodes: List<WatchedEpisode>,
+    onToggleEpisodeWatched: (Episode) -> Unit,
     onEpisodeClick: (Episode) -> Unit
 ) {
     val show = successState.tvShow
@@ -372,8 +389,13 @@ private fun TvShowDetailsSuccessContent(
                     items = episodes,
                     key = { it.id }
                 ) { episode ->
+                    val isCompleted = watchedEpisodes.any {
+                        it.seasonNumber == successState.selectedSeasonNumber && it.episodeId == episode.id && it.isCompleted
+                    }
                     EpisodeItem(
                         episode = episode,
+                        isCompleted = isCompleted,
+                        onToggleCompleted = { onToggleEpisodeWatched(episode) },
                         onClick = { onEpisodeClick(episode) }
                     )
                 }
@@ -385,6 +407,8 @@ private fun TvShowDetailsSuccessContent(
 @Composable
 private fun EpisodeItem(
     episode: Episode,
+    isCompleted: Boolean,
+    onToggleCompleted: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -408,12 +432,30 @@ private fun EpisodeItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "E${episode.episodeNumber}. ${episode.title}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+                    IconButton(
+                        onClick = onToggleCompleted,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isCompleted) Icons.Filled.CheckCircle else Icons.Filled.Clear,
+                            contentDescription = "Toggle episode completion",
+                            tint = if (isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Text(
+                        text = "E${episode.episodeNumber}. ${episode.title}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 if (episode.durationMinutes > 0) {
                     Text(

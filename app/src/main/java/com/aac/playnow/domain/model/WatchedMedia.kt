@@ -5,5 +5,6 @@ data class WatchedMedia(
     val mediaType: MediaType,
     val title: String,
     val posterPath: String?,
+    val status: WatchStatus = WatchStatus.COMPLETED,
     val watchedAtTimestamp: Long = System.currentTimeMillis()
 )
