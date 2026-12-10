@@ -1,7 +1,13 @@
 package com.aac.playnow.presentation.movies
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,10 +33,15 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,93 +89,152 @@ fun TvShowDetailsContent(
     isWatched: Boolean = false,
     onToggleWatched: () -> Unit = {}
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    var selectedEpisodeForDetail by remember { mutableStateOf<Episode?>(null) }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            FilledTonalIconButton(
-                onClick = onBack
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Navigate back"
-                )
-            }
 
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = isWatched,
-                    onClick = onToggleWatched,
-                    label = {
+                FilledTonalIconButton(
+                    onClick = onBack
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Navigate back"
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = isWatched,
+                        onClick = onToggleWatched,
+                        label = {
+                            Text(
+                                text = if (isWatched) "Watched" else "Mark Watched",
+                                color = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (isWatched) Icons.Filled.Clear else Icons.Filled.PlayArrow,
+                                tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+                                contentDescription = "Watched status",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+
+                    // Demarcation Badge
+                    Surface(
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
                         Text(
-                            text = if (isWatched) "Watched" else "Mark Watched",
-                            color = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (isWatched) Icons.Filled.Clear else Icons.Filled.PlayArrow,
-                            tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
-                            contentDescription = "Watched status",
-                            modifier = Modifier.size(16.dp)
+                            text = "TV SHOW",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
-                )
+                }
+            }
 
-                // Demarcation Badge
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        text = "TV SHOW",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            when (uiState) {
+                is TvShowDetailsUiState.Loading -> {
+                    TvShowDetailsShimmer()
+                }
+
+                is TvShowDetailsUiState.Error -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = uiState.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+
+                is TvShowDetailsUiState.Success -> {
+                    TvShowDetailsSuccessContent(
+                        successState = uiState,
+                        onSeasonSelect = onSeasonSelect,
+                        trailerState = trailerState,
+                        onEpisodeClick = { episode ->
+                            selectedEpisodeForDetail = episode
+                        }
                     )
                 }
             }
         }
 
-        when (uiState) {
-            is TvShowDetailsUiState.Loading -> {
-                TvShowDetailsShimmer()
-            }
-
-            is TvShowDetailsUiState.Error -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
+        // Episode Detail Snackbar Overlay
+        AnimatedVisibility(
+            visible = selectedEpisodeForDetail != null,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(12.dp)
+        ) {
+            selectedEpisodeForDetail?.let { episode ->
+                Snackbar(
+                    action = {
+                        TextButton(onClick = { selectedEpisodeForDetail = null }) {
+                            Text(
+                                text = "Dismiss",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    actionContentColor = MaterialTheme.colorScheme.primary
                 ) {
-                    Text(
-                        text = uiState.message,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Column(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Episode ${episode.episodeNumber}: ${episode.title}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (episode.durationMinutes > 0) {
+                            Text(
+                                text = "Runtime: ${episode.durationMinutes} mins",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            text = if (episode.overview.isNullOrBlank()) "No detailed overview available." else episode.overview,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
-
-            is TvShowDetailsUiState.Success -> {
-                TvShowDetailsSuccessContent(
-                    successState = uiState,
-                    onSeasonSelect = onSeasonSelect,
-                    trailerState = trailerState
-                )
             }
         }
     }
@@ -174,7 +244,8 @@ fun TvShowDetailsContent(
 private fun TvShowDetailsSuccessContent(
     successState: TvShowDetailsUiState.Success,
     trailerState: TrailerUiState,
-    onSeasonSelect: (Int) -> Unit
+    onSeasonSelect: (Int) -> Unit,
+    onEpisodeClick: (Episode) -> Unit
 ) {
     val show = successState.tvShow
     val context = LocalContext.current
@@ -276,7 +347,7 @@ private fun TvShowDetailsSuccessContent(
         // Episodes Sub-Menu Title & List
         item {
             Text(
-                text = "Episodes Sub-Menu (Season ${successState.selectedSeasonNumber})",
+                text = "Episodes Sub-Menu (Season ${successState.selectedSeasonNumber}) - Tap episode for details",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -301,7 +372,10 @@ private fun TvShowDetailsSuccessContent(
                     items = episodes,
                     key = { it.id }
                 ) { episode ->
-                    EpisodeItem(episode = episode)
+                    EpisodeItem(
+                        episode = episode,
+                        onClick = { onEpisodeClick(episode) }
+                    )
                 }
             }
         }
@@ -311,10 +385,13 @@ private fun TvShowDetailsSuccessContent(
 @Composable
 private fun EpisodeItem(
     episode: Episode,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -351,7 +428,7 @@ private fun EpisodeItem(
                 Text(
                     text = episode.overview,
                     style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 3,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

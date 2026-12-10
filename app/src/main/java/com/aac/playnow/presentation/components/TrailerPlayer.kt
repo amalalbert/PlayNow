@@ -1,13 +1,12 @@
-
 package com.aac.playnow.presentation.components
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -25,7 +25,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.material3.Player
 import com.aac.playnow.domain.model.Trailer
-import androidx.core.net.toUri
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -41,11 +40,6 @@ fun TrailerPlayer(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
-        Text(
-            text = "Trailer",
-            style = MaterialTheme.typography.titleLarge
-        )
 
         when {
 
@@ -105,12 +99,10 @@ fun TrailerPlayer(
             trailer?.site.equals("YouTube", ignoreCase = true) &&
                     !trailer?.videoKey.isNullOrBlank() -> {
 
-                Text(
-                    text = trailer.name,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
                 Button(
+                    colors = ButtonDefaults.buttonColors().copy(
+                        containerColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     onClick = {
                         val youtubeUri =
                             "https://www.youtube.com/watch?v=${trailer.videoKey}".toUri()
@@ -120,7 +112,10 @@ fun TrailerPlayer(
                         )
                     }
                 ) {
-                    Text("Watch on YouTube")
+                    Text(
+                        text = "Watch on YouTube",
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
 
