@@ -474,7 +474,7 @@ private fun EpisodeItem(
                         modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
-                            imageVector = if (isCompleted) Icons.Filled.CheckCircle else Icons.Filled.Clear,
+                            imageVector = Icons.Filled.CheckCircle ,
                             contentDescription = "Toggle episode completion",
                             tint = if (isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
