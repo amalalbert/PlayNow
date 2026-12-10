@@ -5,9 +5,13 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aac.playnow.domain.model.MediaType
 import com.aac.playnow.domain.model.Season
 import com.aac.playnow.domain.model.TvShow
+import com.aac.playnow.domain.model.WatchedMedia
 import com.aac.playnow.domain.repository.TvShowRepository
+import com.aac.playnow.domain.usecase.ObserveWatchedStatusUseCase
+import com.aac.playnow.domain.usecase.ToggleWatchedMediaUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,10 +39,20 @@ sealed interface TvShowDetailsUiState {
 @HiltViewModel
 class TvShowDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val repository: TvShowRepository
+    private val repository: TvShowRepository,
+    observeWatchedStatus: ObserveWatchedStatusUseCase,
+    private val toggleWatchedMedia: ToggleWatchedMediaUseCase
 ) : ViewModel() {
 
     private val tvShowId: String = checkNotNull(savedStateHandle["tvShowId"])
+
+    val isWatched: StateFlow<Boolean> =
+        observeWatchedStatus(tvShowId, MediaType.TV_SHOW.name)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = false
+            )
 
     private val selectedSeasonNumber = MutableStateFlow(1)
     private val currentSeason = MutableStateFlow<Season?>(null)
@@ -92,6 +106,19 @@ class TvShowDetailsViewModel @Inject constructor(
     init {
         loadTvShowDetails()
         loadTrailer()
+    }
+
+    fun toggleWatched() {
+        val currentShow = (uiState.value as? TvShowDetailsUiState.Success)?.tvShow ?: return
+        viewModelScope.launch {
+            val item = WatchedMedia(
+                mediaId = currentShow.id,
+                mediaType = MediaType.TV_SHOW,
+                title = currentShow.title,
+                posterPath = currentShow.posterPath
+            )
+            toggleWatchedMedia(item, isWatched.value)
+        }
     }
 
     private fun loadTvShowDetails() {

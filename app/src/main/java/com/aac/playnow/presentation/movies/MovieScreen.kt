@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -27,9 +28,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import com.aac.playnow.presentation.components.AnimatedEmptyState
+import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -66,9 +70,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
+import com.aac.playnow.domain.model.MediaType
 import com.aac.playnow.presentation.components.AboutDialog
-import com.aac.playnow.presentation.components.AnimatedEmptyState
-import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import com.aac.playnow.utils.ConcurrentExecutionGuard
 import com.aac.playnow.utils.scrollToTopSafely
 
@@ -83,9 +86,11 @@ fun MovieScreen(
 ) {
     val movieState by movieViewModel.uiState.collectAsStateWithLifecycle()
     val tvState by tvShowViewModel.uiState.collectAsStateWithLifecycle()
+    val watchedMediaList by movieViewModel.watchedMedia.collectAsStateWithLifecycle()
 
     val movieListState = rememberLazyListState()
     val tvListState = rememberLazyListState()
+    val watchedListState = rememberLazyListState()
 
     LaunchedEffect(movieState.query, movieState.movies) {
         movieListState.scrollToTopSafely()
@@ -96,20 +101,19 @@ fun MovieScreen(
     }
 
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
-
-    val activeQuery = movieState.query.ifEmpty { tvState.query }
-
-    fun updateSearchQuery(newQuery: String) {
-        movieViewModel.onSearchQueryChanged(newQuery)
-        tvShowViewModel.onSearchQueryChanged(newQuery)
-    }
-
     var showAboutDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showAboutDialog) {
         AboutDialog(
             onDismiss = { showAboutDialog = false }
         )
+    }
+
+    val activeQuery = movieState.query.ifEmpty { tvState.query }
+
+    fun updateSearchQuery(newQuery: String) {
+        movieViewModel.onSearchQueryChanged(newQuery)
+        tvShowViewModel.onSearchQueryChanged(newQuery)
     }
 
     Column(
@@ -207,7 +211,7 @@ fun MovieScreen(
             )
         }
 
-        // Demarcation Tabs: MOVIES vs TV SHOWS
+        // Demarcation Tabs: MOVIES vs TV SHOWS vs WATCHED
         PrimaryTabRow(
             selectedTabIndex = selectedTabIndex,
             containerColor = MaterialTheme.colorScheme.surface,
@@ -222,6 +226,11 @@ fun MovieScreen(
                 selected = selectedTabIndex == 1,
                 onClick = { selectedTabIndex = 1 },
                 text = { Text("TV Shows", fontWeight = FontWeight.Bold) }
+            )
+            Tab(
+                selected = selectedTabIndex == 2,
+                onClick = { selectedTabIndex = 2 },
+                text = { Text("Watched (${watchedMediaList.size})", fontWeight = FontWeight.Bold) }
             )
         }
 
@@ -282,13 +291,13 @@ fun MovieScreen(
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             val showEmptyMovies =
-                                movieState.movies.isEmpty() && !movieState.isLoading
+                                movieState.movies.isEmpty() && !movieState.isRefreshing && !movieState.isLoading
 
                             LazyColumn(
                                 state = movieListState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .alpha(if (showEmptyMovies) 0f else 1f),
+                                    .alpha(if (showEmptyMovies || movieState.isLoading) 0f else 1f),
                                 contentPadding = PaddingValues(vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -330,7 +339,7 @@ fun MovieScreen(
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     CircularProgressIndicator(
-                                                        modifier = Modifier.size(20.dp)
+                                                        modifier = Modifier.size(20.dp),
                                                     )
                                                 }
                                             },
@@ -399,7 +408,16 @@ fun MovieScreen(
                                 }
                             }
 
-                            if (showEmptyMovies) {
+                            if (movieState.isLoading) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            } else if (showEmptyMovies) {
                                 AnimatedEmptyState(
                                     title = if (movieState.query.isBlank()) "No Movies Stored" else "No Matching Movies",
                                     message = if (movieState.query.isBlank()) {
@@ -420,7 +438,7 @@ fun MovieScreen(
                         }
                     }
                 }
-            } else {
+            } else if (tabIndex == 1) {
                 // TV SHOWS TAB
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -453,7 +471,7 @@ fun MovieScreen(
                                 state = tvListState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .alpha(if (showEmptyTv) 0f else 1f),
+                                    .alpha(if (showEmptyTv || tvState.isLoading) 0f else 1f),
                                 contentPadding = PaddingValues(vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -564,7 +582,14 @@ fun MovieScreen(
                                 }
                             }
 
-                            if (showEmptyTv) {
+                            if (tvState.isLoading) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            } else if (showEmptyTv) {
                                 AnimatedEmptyState(
                                     title = if (tvState.query.isBlank()) "No TV Shows Stored" else "No Matching TV Shows",
                                     message = if (tvState.query.isBlank()) {
@@ -581,6 +606,114 @@ fun MovieScreen(
                                     } else null,
                                     modifier = Modifier.fillMaxSize()
                                 )
+                            }
+                        }
+                    }
+                }
+            } else {
+                // WATCHED TAB
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Watched items: ${watchedMediaList.size}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    if (watchedMediaList.isEmpty()) {
+                        AnimatedEmptyState(
+                            title = "No Watched Items",
+                            message = "Movies and TV shows you mark as watched will appear here.",
+                            icon = Icons.Filled.Check,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        LazyColumn(
+                            state = watchedListState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(
+                                items = watchedMediaList,
+                                key = { "${it.mediaType.name}:${it.mediaId}" }
+                            ) { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateItem()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            ConcurrentExecutionGuard.run("watched_item_${item.mediaId}") {
+                                                when (item.mediaType) {
+                                                    MediaType.MOVIE -> onMovieClick(item.mediaId)
+                                                    MediaType.TV_SHOW -> onTvShowClick(item.mediaId)
+                                                }
+                                            }
+                                        }
+                                        .padding(vertical = 4.dp, horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val posterUrl = item.posterPath?.let { path ->
+                                        if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                    }
+
+                                    MoviePoster(
+                                        imageUrl = posterUrl,
+                                        contentDescription = item.title,
+                                        modifier = Modifier.size(50.dp, 75.dp)
+                                    )
+
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = item.title,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                modifier = Modifier.weight(1f)
+                                            )
+
+                                            Surface(
+                                                color = if (item.mediaType == MediaType.MOVIE) {
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.tertiaryContainer
+                                                },
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = item.mediaType.name.replace("_", " "),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(
+                                                        horizontal = 6.dp,
+                                                        vertical = 2.dp
+                                                    )
+                                                )
+                                            }
+                                        }
+
+                                        Text(
+                                            text = "Marked as Watched",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -3,29 +3,24 @@ package com.aac.playnow.presentation.movies
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aac.playnow.domain.model.WatchedMedia
+import com.aac.playnow.domain.usecase.ObserveWatchedMediaUseCase
 import com.aac.playnow.domain.usecase.RefreshMoviesUseCase
 import com.aac.playnow.domain.usecase.SearchMoviesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.count
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -37,7 +32,8 @@ import kotlin.time.Duration.Companion.milliseconds
 class MovieViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val searchMovies: SearchMoviesUseCase,
-    private val refreshMoviesUseCase: RefreshMoviesUseCase
+    private val refreshMoviesUseCase: RefreshMoviesUseCase,
+    observeWatchedMediaUseCase: ObserveWatchedMediaUseCase
 ) : ViewModel() {
 
     private val query =
@@ -49,8 +45,15 @@ class MovieViewModel @Inject constructor(
     private val errorMessage =
         MutableStateFlow<String?>(null)
 
-    @OptIn(FlowPreview::class)
+    val watchedMedia: StateFlow<List<WatchedMedia>> =
+        observeWatchedMediaUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = emptyList()
+            )
 
+    @OptIn(FlowPreview::class)
     private val movies = query.flatMapLatest { searchQuery ->
 
         if (searchQuery.isBlank()) {
@@ -83,7 +86,6 @@ class MovieViewModel @Inject constructor(
                 }
         }
     }
-
 
     val uiState: StateFlow<MovieUiState> =
         combine(
@@ -123,8 +125,6 @@ class MovieViewModel @Inject constructor(
     init {
         refreshMovies()
     }
-
-    private var searchJob: Job? = null
 
     fun onSearchQueryChanged(value: String) {
         savedStateHandle["search_query"] = value

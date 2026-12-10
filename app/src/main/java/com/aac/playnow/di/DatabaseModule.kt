@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.room.Room
 import com.aac.playnow.data.datasource.local.MIGRATION_1_2
 import com.aac.playnow.data.datasource.local.MIGRATION_2_3
+import com.aac.playnow.data.datasource.local.MIGRATION_3_4
 import com.aac.playnow.data.datasource.local.MovieDao
 import com.aac.playnow.data.datasource.local.PlayNowDatabase
 import com.aac.playnow.data.datasource.local.TvShowDao
+import com.aac.playnow.data.datasource.local.WatchedMediaDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,7 +30,7 @@ object DatabaseModule {
             PlayNowDatabase::class.java,
             "playnow.db"
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 
@@ -44,5 +46,12 @@ object DatabaseModule {
         database: PlayNowDatabase
     ): TvShowDao {
         return database.tvShowDao()
+    }
+
+    @Provides
+    fun provideWatchedMediaDao(
+        database: PlayNowDatabase
+    ): WatchedMediaDao {
+        return database.watchedMediaDao()
     }
 }
