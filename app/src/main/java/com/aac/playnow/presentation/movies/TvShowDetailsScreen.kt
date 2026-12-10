@@ -211,6 +211,10 @@ fun TvShowDetailsContent(
                 .padding(12.dp)
         ) {
             selectedEpisodeForDetail?.let { episode ->
+                val isEpisodeWatched = watchedEpisodes.any {
+                    it.episodeId == episode.id && it.isCompleted
+                }
+
                 Snackbar(
                     action = {
                         TextButton(onClick = { selectedEpisodeForDetail = null }) {
@@ -227,7 +231,7 @@ fun TvShowDetailsContent(
                 ) {
                     Column(
                         modifier = Modifier.padding(vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = "Episode ${episode.episodeNumber}: ${episode.title}",
@@ -235,14 +239,42 @@ fun TvShowDetailsContent(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        if (episode.durationMinutes > 0) {
-                            Text(
-                                text = "Runtime: ${episode.durationMinutes} mins",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (episode.durationMinutes > 0) {
+                                Text(
+                                    text = "Runtime: ${episode.durationMinutes} mins",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+
+                            Surface(
+                                color = if (isEpisodeWatched) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = if (isEpisodeWatched) "WATCHED" else "NOT WATCHED",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isEpisodeWatched) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
+
                         Text(
                             text = if (episode.overview.isNullOrBlank()) "No detailed overview available." else episode.overview,
                             style = MaterialTheme.typography.bodyMedium,
