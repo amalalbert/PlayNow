@@ -11,7 +11,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -127,16 +126,8 @@ class MovieViewModel @Inject constructor(
         refreshMovies()
     }
 
-    private var searchJob: Job? = null
-
     fun onSearchQueryChanged(value: String) {
         savedStateHandle["search_query"] = value
-        loading.value = true
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            delay(350)
-            loading.value = false
-        }
     }
 
     fun dismissError() {

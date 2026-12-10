@@ -19,10 +19,12 @@ import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -35,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,11 +62,7 @@ fun ExploreScreen(
 
     LaunchedEffect(state.query, state.results, state.isLoading) {
         if (state.query.isNotEmpty() || state.results.isNotEmpty()) {
-            if (!state.isLoading) {
-                exploreListState.scrollToTopSafely()
-            } else {
-                exploreListState.scrollToTopSafely()
-            }
+            exploreListState.scrollToTopSafely()
         }
     }
 
@@ -117,6 +116,16 @@ fun ExploreScreen(
                 modifier = Modifier.fillMaxWidth(),
                 label = {
                     Text("Search movies and TV shows")
+                },
+                trailingIcon = {
+                    if (state.query.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onQueryChanged("") }) {
+                            Icon(
+                                imageVector = Icons.Filled.Clear,
+                                contentDescription = "Clear search"
+                            )
+                        }
+                    }
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.onPrimary,
@@ -179,7 +188,9 @@ fun ExploreScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
                 }
             } else if (showEmptyExplore) {
                 AnimatedEmptyState(
@@ -247,7 +258,7 @@ private fun MediaResultRow(
                 } else {
                     MaterialTheme.colorScheme.tertiaryContainer
                 },
-                shape = RoundedCornerShape(6.dp)
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
                     text = if (item.mediaType == MediaType.MOVIE) {
@@ -259,7 +270,13 @@ private fun MediaResultRow(
                         horizontal = 8.dp,
                         vertical = 3.dp
                     ),
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (item.mediaType == MediaType.MOVIE) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    }
                 )
             }
 

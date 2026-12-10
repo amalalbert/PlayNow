@@ -109,12 +109,14 @@ fun TvShowDetailsContent(
                     label = {
                         Text(
                             text = if (isWatched) "Watched" else "Mark Watched",
+                            color = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = if (isWatched) Icons.Filled.Clear else Icons.Filled.PlayArrow,
+                            tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
                             contentDescription = "Watched status",
                             modifier = Modifier.size(16.dp)
                         )

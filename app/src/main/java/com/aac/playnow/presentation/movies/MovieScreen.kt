@@ -297,7 +297,7 @@ fun MovieScreen(
                                 state = movieListState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .alpha(if (showEmptyMovies) 0f else 1f),
+                                    .alpha(if (showEmptyMovies || movieState.isLoading) 0f else 1f),
                                 contentPadding = PaddingValues(vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -339,7 +339,7 @@ fun MovieScreen(
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     CircularProgressIndicator(
-                                                        modifier = Modifier.size(20.dp)
+                                                        modifier = Modifier.size(20.dp),
                                                     )
                                                 }
                                             },
@@ -408,7 +408,16 @@ fun MovieScreen(
                                 }
                             }
 
-                            if (showEmptyMovies) {
+                            if (movieState.isLoading) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            } else if (showEmptyMovies) {
                                 AnimatedEmptyState(
                                     title = if (movieState.query.isBlank()) "No Movies Stored" else "No Matching Movies",
                                     message = if (movieState.query.isBlank()) {
@@ -462,7 +471,7 @@ fun MovieScreen(
                                 state = tvListState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .alpha(if (showEmptyTv) 0f else 1f),
+                                    .alpha(if (showEmptyTv || tvState.isLoading) 0f else 1f),
                                 contentPadding = PaddingValues(vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -573,7 +582,14 @@ fun MovieScreen(
                                 }
                             }
 
-                            if (showEmptyTv) {
+                            if (tvState.isLoading) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            } else if (showEmptyTv) {
                                 AnimatedEmptyState(
                                     title = if (tvState.query.isBlank()) "No TV Shows Stored" else "No Matching TV Shows",
                                     message = if (tvState.query.isBlank()) {
