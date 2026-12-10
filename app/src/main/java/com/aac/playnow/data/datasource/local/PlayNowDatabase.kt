@@ -6,16 +6,18 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.aac.playnow.data.model.MovieEntity
 import com.aac.playnow.data.model.TvShowEntity
+import com.aac.playnow.data.model.WatchedMediaEntity
 
 @Database(
-    entities = [MovieEntity::class, TvShowEntity::class],
-    version = 3,
+    entities = [MovieEntity::class, TvShowEntity::class, WatchedMediaEntity::class],
+    version = 4,
     exportSchema = true
 )
 abstract class PlayNowDatabase : RoomDatabase() {
 
     abstract fun movieDao(): MovieDao
     abstract fun tvShowDao(): TvShowDao
+    abstract fun watchedMediaDao(): WatchedMediaDao
 }
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -43,6 +45,24 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
                 `numberOfSeasons` INTEGER NOT NULL,
                 `lastUpdated` INTEGER NOT NULL,
                 PRIMARY KEY(`id`)
+            )
+            """
+        )
+    }
+}
+
+val MIGRATION_3_4 = object : Migration(3, 4) {
+
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `watched_media` (
+                `mediaId` TEXT NOT NULL,
+                `mediaType` TEXT NOT NULL,
+                `title` TEXT NOT NULL,
+                `posterPath` TEXT,
+                `watchedAtTimestamp` INTEGER NOT NULL,
+                PRIMARY KEY(`mediaId`, `mediaType`)
             )
             """
         )

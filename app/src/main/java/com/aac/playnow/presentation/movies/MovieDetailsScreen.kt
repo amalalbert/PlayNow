@@ -18,7 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,20 +52,25 @@ fun MovieDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
+    val isWatched by viewModel.isWatched.collectAsStateWithLifecycle()
 
     MovieDetailsContent(
         uiState = uiState,
         onBack = onBack,
-        trailerState = trailerState
+        trailerState = trailerState,
+        isWatched = isWatched,
+        onToggleWatched = viewModel::toggleWatched
     )
 }
 
 @Composable
 fun MovieDetailsContent(
-    modifier: Modifier = Modifier,
     uiState: MovieDetailsUiState,
-    trailerState: TrailerUiState = TrailerUiState.Loading,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailerState: TrailerUiState = TrailerUiState.Loading,
+    isWatched: Boolean = false,
+    onToggleWatched: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -86,17 +94,42 @@ fun MovieDetailsContent(
                 )
             }
 
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(16.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "MOVIE",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                FilterChip(
+                    selected = isWatched,
+                    onClick = onToggleWatched,
+                    label = {
+                        Text(
+                            text = if (isWatched) "Watched" else "Mark Watched",
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (isWatched) Icons.Filled.Clear else Icons.Filled.PlayArrow,
+                            contentDescription = "Watched status",
+                            tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 )
+
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        text = "MOVIE",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 
@@ -137,50 +170,18 @@ private fun MovieDetailsShimmer(
                 .aspectRatio(16f / 9f)
                 .shimmer(12.dp)
         )
-
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.7f)
-                .height(32.dp)
+                .fillMaxWidth(0.6f)
+                .height(28.dp)
                 .shimmer(8.dp)
         )
-
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.4f)
-                .height(20.dp)
+                .fillMaxWidth()
+                .height(80.dp)
                 .shimmer(8.dp)
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.3f)
-                .height(24.dp)
-                .shimmer(8.dp)
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp)
-                    .shimmer(6.dp)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp)
-                    .shimmer(6.dp)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.8f)
-                    .height(16.dp)
-                    .shimmer(6.dp)
-            )
-        }
     }
 }
 
@@ -188,7 +189,7 @@ private fun MovieDetailsShimmer(
 private fun MovieDetailInfo(
     movie: Movie,
     modifier: Modifier = Modifier,
-    trailerState: TrailerUiState,
+    trailerState: TrailerUiState = TrailerUiState.Loading
 ) {
     val context = LocalContext.current
     val posterUrl = movie.posterPath?.let { path ->
@@ -199,6 +200,7 @@ private fun MovieDetailInfo(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+
         SubcomposeAsyncImage(
             model = ImageRequest.Builder(context)
                 .data(posterUrl)
@@ -209,17 +211,17 @@ private fun MovieDetailInfo(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
-                        .shimmer(12.dp)
+                        .shimmer(16.dp)
                 )
             },
             error = {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp)
+                        .aspectRatio(16f / 9f)
                         .background(
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(16.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -234,42 +236,53 @@ private fun MovieDetailInfo(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(16.dp))
         )
 
         Text(
             text = movie.title,
-            style = MaterialTheme.typography.headlineLarge
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
         )
 
         if (movie.durationMinutes > 0) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Duration: ${movie.durationMinutes} mins",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary
+            Text(
+                text = "Duration: ${movie.durationMinutes} mins",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Text(
+            text = movie.description,
+            style = MaterialTheme.typography.bodyLarge
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Trailer",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        when (trailerState) {
+            is TrailerUiState.Loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .shimmer(12.dp)
+                )
+            }
+
+            is TrailerUiState.Ready -> {
+                TrailerPlayer(
+                    trailer = trailerState.trailer,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = "Overview",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        TrailerPlayer(
-            trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
-            isLoading = trailerState is TrailerUiState.Loading
-        )
-
-        Text(
-            text = movie.description.ifBlank { "No description available." },
-            style = MaterialTheme.typography.bodyLarge
-        )
     }
 }
