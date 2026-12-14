@@ -18,10 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,7 +39,9 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.Movie
+import com.aac.playnow.domain.model.WatchStatus
 import com.aac.playnow.presentation.components.TrailerPlayer
+import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
 
 @Composable
@@ -52,14 +51,14 @@ fun MovieDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
-    val isWatched by viewModel.isWatched.collectAsStateWithLifecycle()
+    val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
 
     MovieDetailsContent(
         uiState = uiState,
         onBack = onBack,
         trailerState = trailerState,
-        isWatched = isWatched,
-        onToggleWatched = viewModel::toggleWatched
+        watchStatus = watchStatus,
+        onSelectStatus = viewModel::selectWatchStatus
     )
 }
 
@@ -69,8 +68,8 @@ fun MovieDetailsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
-    isWatched: Boolean = false,
-    onToggleWatched: () -> Unit = {}
+    watchStatus: WatchStatus = WatchStatus.NOT_WATCHED,
+    onSelectStatus: (WatchStatus) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -98,24 +97,9 @@ fun MovieDetailsContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
-                    selected = isWatched,
-                    onClick = onToggleWatched,
-                    label = {
-                        Text(
-                            text = if (isWatched) "Watched" else "Mark Watched",
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (isWatched) Icons.Filled.Clear else Icons.Filled.PlayArrow,
-                            contentDescription = "Watched status",
-                            tint = if (isWatched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                WatchStatusSelector(
+                    status = watchStatus,
+                    onStatusSelected = onSelectStatus
                 )
 
                 Surface(

@@ -7,10 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aac.playnow.domain.model.MediaType
 import com.aac.playnow.domain.model.Movie
+import com.aac.playnow.domain.model.WatchStatus
 import com.aac.playnow.domain.model.WatchedMedia
 import com.aac.playnow.domain.repository.MovieRepository
-import com.aac.playnow.domain.usecase.ObserveWatchedStatusUseCase
-import com.aac.playnow.domain.usecase.ToggleWatchedMediaUseCase
+import com.aac.playnow.domain.usecase.ObserveWatchStatusUseCase
+import com.aac.playnow.domain.usecase.SetWatchStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,19 +40,19 @@ sealed interface MovieDetailsUiState {
 class MovieDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: MovieRepository,
-    private val observeWatchedStatus: ObserveWatchedStatusUseCase,
-    private val toggleWatchedMedia: ToggleWatchedMediaUseCase
+    observeWatchStatusUseCase: ObserveWatchStatusUseCase,
+    private val setWatchStatusUseCase: SetWatchStatusUseCase
 ) : ViewModel() {
 
     private val movieId: String =
         checkNotNull(savedStateHandle["movieId"])
 
-    val isWatched: StateFlow<Boolean> =
-        observeWatchedStatus(movieId, MediaType.MOVIE.name)
+    val watchStatus: StateFlow<WatchStatus> =
+        observeWatchStatusUseCase(movieId, MediaType.MOVIE.name)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = false
+                initialValue = WatchStatus.NOT_WATCHED
             )
 
     val uiState: StateFlow<MovieDetailsUiState> =
@@ -79,16 +80,17 @@ class MovieDetailsViewModel @Inject constructor(
         loadTrailer()
     }
 
-    fun toggleWatched() {
+    fun selectWatchStatus(status: WatchStatus) {
         val currentMovie = (uiState.value as? MovieDetailsUiState.Success)?.movie ?: return
         viewModelScope.launch {
             val item = WatchedMedia(
                 mediaId = currentMovie.id,
                 mediaType = MediaType.MOVIE,
                 title = currentMovie.title,
-                posterPath = currentMovie.posterPath
+                posterPath = currentMovie.posterPath,
+                status = status
             )
-            toggleWatchedMedia(item, isWatched.value)
+            setWatchStatusUseCase(item, status)
         }
     }
 

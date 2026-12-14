@@ -5,13 +5,19 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aac.playnow.domain.model.Episode
 import com.aac.playnow.domain.model.MediaType
 import com.aac.playnow.domain.model.Season
 import com.aac.playnow.domain.model.TvShow
+import com.aac.playnow.domain.model.WatchStatus
+import com.aac.playnow.domain.model.WatchedEpisode
 import com.aac.playnow.domain.model.WatchedMedia
 import com.aac.playnow.domain.repository.TvShowRepository
-import com.aac.playnow.domain.usecase.ObserveWatchedStatusUseCase
-import com.aac.playnow.domain.usecase.ToggleWatchedMediaUseCase
+import com.aac.playnow.domain.repository.WatchedMediaRepository
+import com.aac.playnow.domain.usecase.ObserveWatchStatusUseCase
+import com.aac.playnow.domain.usecase.ObserveWatchedEpisodesUseCase
+import com.aac.playnow.domain.usecase.SetWatchStatusUseCase
+import com.aac.playnow.domain.usecase.ToggleWatchedEpisodeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,18 +46,29 @@ sealed interface TvShowDetailsUiState {
 class TvShowDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: TvShowRepository,
-    observeWatchedStatus: ObserveWatchedStatusUseCase,
-    private val toggleWatchedMedia: ToggleWatchedMediaUseCase
+    observeWatchStatusUseCase: ObserveWatchStatusUseCase,
+    private val setWatchStatusUseCase: SetWatchStatusUseCase,
+    observeWatchedEpisodesUseCase: ObserveWatchedEpisodesUseCase,
+    private val toggleWatchedEpisodeUseCase: ToggleWatchedEpisodeUseCase,
+    private val watchedMediaRepository: WatchedMediaRepository
 ) : ViewModel() {
 
     private val tvShowId: String = checkNotNull(savedStateHandle["tvShowId"])
 
-    val isWatched: StateFlow<Boolean> =
-        observeWatchedStatus(tvShowId, MediaType.TV_SHOW.name)
+    val watchStatus: StateFlow<WatchStatus> =
+        observeWatchStatusUseCase(tvShowId, MediaType.TV_SHOW.name)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = false
+                initialValue = WatchStatus.NOT_WATCHED
+            )
+
+    val watchedEpisodes: StateFlow<List<WatchedEpisode>> =
+        observeWatchedEpisodesUseCase(tvShowId)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = emptyList()
             )
 
     private val selectedSeasonNumber = MutableStateFlow(1)
@@ -108,16 +125,89 @@ class TvShowDetailsViewModel @Inject constructor(
         loadTrailer()
     }
 
-    fun toggleWatched() {
+    fun selectWatchStatus(status: WatchStatus) {
         val currentShow = (uiState.value as? TvShowDetailsUiState.Success)?.tvShow ?: return
         viewModelScope.launch {
             val item = WatchedMedia(
                 mediaId = currentShow.id,
                 mediaType = MediaType.TV_SHOW,
                 title = currentShow.title,
-                posterPath = currentShow.posterPath
+                posterPath = currentShow.posterPath,
+                status = status
             )
-            toggleWatchedMedia(item, isWatched.value)
+            setWatchStatusUseCase(item, status)
+            if (status == WatchStatus.NOT_WATCHED) {
+                watchedMediaRepository.clearAllEpisodesForShow(tvShowId)
+            }
+        }
+    }
+
+    fun markAllEpisodesAndShowCompleted() {
+        val currentShow = (uiState.value as? TvShowDetailsUiState.Success)?.tvShow ?: return
+        viewModelScope.launch {
+            val allEpisodesList = mutableListOf<WatchedEpisode>()
+            val numSeasons = currentShow.numberOfSeasons.coerceAtLeast(1)
+            for (seasonNum in 1..numSeasons) {
+                val season = repository.fetchSeasonDetails(tvShowId, seasonNum)
+                season?.episodes?.forEach { ep ->
+                    allEpisodesList.add(
+                        WatchedEpisode(
+                            tvShowId = tvShowId,
+                            seasonNumber = seasonNum,
+                            episodeId = ep.id,
+                            episodeNumber = ep.episodeNumber,
+                            isCompleted = true
+                        )
+                    )
+                }
+            }
+            if (allEpisodesList.isNotEmpty()) {
+                watchedMediaRepository.markAllEpisodesCompleted(tvShowId, allEpisodesList)
+            }
+            selectWatchStatus(WatchStatus.COMPLETED)
+        }
+    }
+
+    fun toggleEpisodeCompletion(episode: Episode) {
+        val seasonNum = selectedSeasonNumber.value
+        val isCurrentlyCompleted = watchedEpisodes.value.any {
+            it.seasonNumber == seasonNum && it.episodeId == episode.id && it.isCompleted
+        }
+
+        viewModelScope.launch {
+            val ep = WatchedEpisode(
+                tvShowId = tvShowId,
+                seasonNumber = seasonNum,
+                episodeId = episode.id,
+                episodeNumber = episode.episodeNumber,
+                isCompleted = !isCurrentlyCompleted
+            )
+            toggleWatchedEpisodeUseCase(ep)
+
+            // Recalculate show status based on total episodes watched
+            val updatedEpisodes = watchedEpisodes.value.toMutableList()
+            if (!isCurrentlyCompleted) {
+                updatedEpisodes.add(ep)
+            } else {
+                updatedEpisodes.removeAll { it.seasonNumber == seasonNum && it.episodeId == episode.id }
+            }
+
+            val currentShow = (uiState.value as? TvShowDetailsUiState.Success)?.tvShow
+            val newStatus = when {
+                updatedEpisodes.isEmpty() -> WatchStatus.NOT_WATCHED
+                else -> WatchStatus.WATCHING
+            }
+
+            if (currentShow != null) {
+                val item = WatchedMedia(
+                    mediaId = currentShow.id,
+                    mediaType = MediaType.TV_SHOW,
+                    title = currentShow.title,
+                    posterPath = currentShow.posterPath,
+                    status = newStatus
+                )
+                setWatchStatusUseCase(item, newStatus)
+            }
         }
     }
 
