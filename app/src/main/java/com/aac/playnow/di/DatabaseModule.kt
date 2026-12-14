@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.aac.playnow.data.datasource.local.MIGRATION_1_2
 import com.aac.playnow.data.datasource.local.MIGRATION_2_3
 import com.aac.playnow.data.datasource.local.MIGRATION_3_4
+import com.aac.playnow.data.datasource.local.MIGRATION_4_5
 import com.aac.playnow.data.datasource.local.MovieDao
 import com.aac.playnow.data.datasource.local.PlayNowDatabase
 import com.aac.playnow.data.datasource.local.TvShowDao
@@ -30,7 +31,7 @@ object DatabaseModule {
             PlayNowDatabase::class.java,
             "playnow.db"
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
     }
 
