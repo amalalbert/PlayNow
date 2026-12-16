@@ -1,5 +1,6 @@
 package com.aac.playnow.data.datasource.remote
 
+import com.aac.playnow.data.model.CreditsResponseDto
 import com.aac.playnow.data.model.MovieDto
 import com.aac.playnow.data.model.SeasonDto
 import com.aac.playnow.data.model.TmdbMovieResponseDto
@@ -76,5 +77,15 @@ interface MovieApi {
         @Query("language") language: String = "en-US"
     ): TmdbVideosResponseDto
 
+    @GET("movie/{movie_id}/credits")
+    suspend fun getMovieCredits(
+        @Path("movie_id") movieId: Int,
+        @Query("language") language: String = "en-US"
+    ): CreditsResponseDto
 
+    @GET("tv/{series_id}/credits")
+    suspend fun getTvShowCredits(
+        @Path("series_id") seriesId: Int,
+        @Query("language") language: String = "en-US"
+    ): CreditsResponseDto
 }

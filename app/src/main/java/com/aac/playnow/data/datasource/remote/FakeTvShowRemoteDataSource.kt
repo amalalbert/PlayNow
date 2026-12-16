@@ -1,5 +1,6 @@
 package com.aac.playnow.data.datasource.remote
 
+import com.aac.playnow.data.model.CreditsResponseDto
 import com.aac.playnow.data.model.EpisodeDto
 import com.aac.playnow.data.model.SeasonDto
 import com.aac.playnow.data.model.TmdbVideoDto
@@ -97,6 +98,10 @@ class FakeTvShowRemoteDataSource @Inject constructor() : TvShowRemoteDataSource 
     }
 
     override suspend fun fetchTvShowVideos(seriesId: Int): List<TmdbVideoDto> {
-        TODO("Not yet implemented")
+        return emptyList()
+    }
+
+    override suspend fun fetchTvShowCredits(seriesId: Int): CreditsResponseDto {
+        return CreditsResponseDto()
     }
 }

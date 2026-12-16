@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,6 +62,7 @@ import com.aac.playnow.R
 import com.aac.playnow.domain.model.Episode
 import com.aac.playnow.domain.model.WatchStatus
 import com.aac.playnow.domain.model.WatchedEpisode
+import com.aac.playnow.presentation.components.CastAndCrewSection
 import com.aac.playnow.presentation.components.MarkAllEpisodesConfirmationDialog
 import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.presentation.components.WatchStatusSelector
@@ -73,6 +75,7 @@ fun TvShowDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
+    val creditsState by viewModel.creditsState.collectAsStateWithLifecycle()
     val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
     val watchedEpisodes by viewModel.watchedEpisodes.collectAsStateWithLifecycle()
 
@@ -93,6 +96,7 @@ fun TvShowDetailsScreen(
         onSeasonSelect = viewModel::selectSeason,
         onBack = onBack,
         trailerState = trailerState,
+        creditsState = creditsState,
         watchStatus = watchStatus,
         watchedEpisodes = watchedEpisodes,
         onSelectStatus = { newStatus ->
@@ -113,6 +117,7 @@ fun TvShowDetailsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
+    creditsState: CreditsUiState = CreditsUiState.Loading,
     watchStatus: WatchStatus = WatchStatus.NOT_WATCHED,
     watchedEpisodes: List<WatchedEpisode> = emptyList(),
     onSelectStatus: (WatchStatus) -> Unit = {},
@@ -193,6 +198,7 @@ fun TvShowDetailsContent(
                         successState = uiState,
                         onSeasonSelect = onSeasonSelect,
                         trailerState = trailerState,
+                        creditsState = creditsState,
                         watchedEpisodes = watchedEpisodes,
                         onToggleEpisodeWatched = onToggleEpisodeWatched,
                         onEpisodeClick = { episode ->
@@ -227,7 +233,7 @@ fun TvShowDetailsContent(
                         }
                     },
                     shape = RoundedCornerShape(16.dp),
-                    containerColor = MaterialTheme.colorScheme.onPrimary,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     actionContentColor = MaterialTheme.colorScheme.primary
                 ) {
@@ -293,6 +299,7 @@ fun TvShowDetailsContent(
 private fun TvShowDetailsSuccessContent(
     successState: TvShowDetailsUiState.Success,
     trailerState: TrailerUiState,
+    creditsState: CreditsUiState,
     onSeasonSelect: (Int) -> Unit,
     watchedEpisodes: List<WatchedEpisode>,
     onToggleEpisodeWatched: (Episode) -> Unit,
@@ -361,7 +368,18 @@ private fun TvShowDetailsSuccessContent(
             }
         }
 
+        // Cast and Crew Section
         item {
+            CastAndCrewSection(creditsState = creditsState)
+        }
+
+        item {
+            Text(
+                text = "Trailer",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
             TrailerPlayer(
                 trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
                 isLoading = trailerState is TrailerUiState.Loading
@@ -476,7 +494,7 @@ private fun EpisodeItem(
                         modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CheckCircle ,
+                            imageVector = if (isCompleted) Icons.Filled.CheckCircle else Icons.Filled.Clear,
                             contentDescription = "Toggle episode completion",
                             tint = if (isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -486,7 +504,7 @@ private fun EpisodeItem(
                     Text(
                         text = "E${episode.episodeNumber}. ${episode.title}",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
                 }
