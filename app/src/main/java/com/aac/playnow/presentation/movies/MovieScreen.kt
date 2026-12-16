@@ -162,7 +162,7 @@ fun MovieScreen(
             ) {
                 Text(
                     text = "Explore All",
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.headlineMedium
                 )
             }
@@ -177,7 +177,7 @@ fun MovieScreen(
             }
         )
         val textSelectionColors = TextSelectionColors(
-            handleColor = MaterialTheme.colorScheme.onPrimary,
+            handleColor = MaterialTheme.colorScheme.primary,
             backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
         )
         CompositionLocalProvider(
@@ -199,14 +199,14 @@ fun MovieScreen(
                     }
                 },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.onPrimary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.onPrimary,
-                    cursorColor = MaterialTheme.colorScheme.onPrimary,
-                    focusedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
-                    unfocusedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
-                    focusedTextColor = MaterialTheme.colorScheme.onPrimary,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onPrimary,
-                    focusedLabelColor = MaterialTheme.colorScheme.onPrimary
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.primary,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                    focusedTrailingIconColor = MaterialTheme.colorScheme.primary,
+                    unfocusedTrailingIconColor = MaterialTheme.colorScheme.primary,
+                    focusedTextColor = MaterialTheme.colorScheme.primary,
+                    unfocusedTextColor = MaterialTheme.colorScheme.primary,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary
                 ),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
