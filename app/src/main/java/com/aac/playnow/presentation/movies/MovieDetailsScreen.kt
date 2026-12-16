@@ -76,11 +76,11 @@ fun MovieDetailsContent(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
+        // Sticky Top Header Bar (Back button, WatchStatusSelector, MOVIE Badge)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -125,17 +125,25 @@ fun MovieDetailsContent(
             }
 
             is MovieDetailsUiState.Error -> {
-                Text(
-                    text = uiState.message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = uiState.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
 
             is MovieDetailsUiState.Success -> {
                 MovieDetailInfo(
                     movie = uiState.movie,
-                    trailerState = trailerState
+                    trailerState = trailerState,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -183,7 +191,9 @@ private fun MovieDetailInfo(
     }
 
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
