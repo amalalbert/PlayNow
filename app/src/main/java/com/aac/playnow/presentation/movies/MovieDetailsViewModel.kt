@@ -76,8 +76,15 @@ class MovieDetailsViewModel @Inject constructor(
     val trailerState: StateFlow<TrailerUiState> =
         _trailerState
 
+    private val _creditsState =
+        MutableStateFlow<CreditsUiState>(CreditsUiState.Loading)
+
+    val creditsState: StateFlow<CreditsUiState> =
+        _creditsState
+
     init {
         loadTrailer()
+        loadCredits()
     }
 
     fun selectWatchStatus(status: WatchStatus) {
@@ -105,6 +112,21 @@ class MovieDetailsViewModel @Inject constructor(
             } catch (exception: Exception) {
                 Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
                 TrailerUiState.Ready(null)
+            }
+        }
+    }
+
+    private fun loadCredits() {
+        viewModelScope.launch {
+            _creditsState.value = try {
+                CreditsUiState.Ready(
+                    repository.fetchCredits(movieId)
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("::PlayNow::", "Exception fetching credits: ${exception.message}")
+                CreditsUiState.Ready(null)
             }
         }
     }

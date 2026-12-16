@@ -1,5 +1,6 @@
 package com.aac.playnow.data.datasource.remote
 
+import com.aac.playnow.data.model.CreditsResponseDto
 import com.aac.playnow.data.model.SeasonDto
 import com.aac.playnow.data.model.TmdbVideoDto
 import com.aac.playnow.data.model.TvShowDto
@@ -28,9 +29,11 @@ class RetrofitTvShowRemoteDataSource @Inject constructor(
         return movieApi.getSeasonDetails(seriesId, seasonNumber)
     }
 
-    override suspend fun fetchTvShowVideos(
-        seriesId: Int
-    ): List<TmdbVideoDto> {
+    override suspend fun fetchTvShowVideos(seriesId: Int): List<TmdbVideoDto> {
         return movieApi.getTvShowVideos(seriesId).results
+    }
+
+    override suspend fun fetchTvShowCredits(seriesId: Int): CreditsResponseDto {
+        return movieApi.getTvShowCredits(seriesId)
     }
 }

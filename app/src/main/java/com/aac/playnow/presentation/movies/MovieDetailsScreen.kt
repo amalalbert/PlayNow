@@ -41,6 +41,7 @@ import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.Movie
 import com.aac.playnow.domain.model.WatchStatus
+import com.aac.playnow.presentation.components.CastAndCrewSection
 import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
@@ -52,12 +53,14 @@ fun MovieDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
+    val creditsState by viewModel.creditsState.collectAsStateWithLifecycle()
     val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
 
     MovieDetailsContent(
         uiState = uiState,
         onBack = onBack,
         trailerState = trailerState,
+        creditsState = creditsState,
         watchStatus = watchStatus,
         onSelectStatus = viewModel::selectWatchStatus
     )
@@ -69,6 +72,7 @@ fun MovieDetailsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
+    creditsState: CreditsUiState = CreditsUiState.Loading,
     watchStatus: WatchStatus = WatchStatus.NOT_WATCHED,
     onSelectStatus: (WatchStatus) -> Unit = {}
 ) {
@@ -76,11 +80,11 @@ fun MovieDetailsContent(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
+        // Sticky Top Header Bar (Back button, WatchStatusSelector, MOVIE Badge)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -125,17 +129,26 @@ fun MovieDetailsContent(
             }
 
             is MovieDetailsUiState.Error -> {
-                Text(
-                    text = uiState.message,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = uiState.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
 
             is MovieDetailsUiState.Success -> {
                 MovieDetailInfo(
                     movie = uiState.movie,
-                    trailerState = trailerState
+                    trailerState = trailerState,
+                    creditsState = creditsState,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -175,7 +188,8 @@ private fun MovieDetailsShimmer(
 private fun MovieDetailInfo(
     movie: Movie,
     modifier: Modifier = Modifier,
-    trailerState: TrailerUiState = TrailerUiState.Loading
+    trailerState: TrailerUiState = TrailerUiState.Loading,
+    creditsState: CreditsUiState = CreditsUiState.Loading
 ) {
     val context = LocalContext.current
     val posterUrl = movie.posterPath?.let { path ->
@@ -183,7 +197,9 @@ private fun MovieDetailInfo(
     }
 
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
@@ -197,17 +213,17 @@ private fun MovieDetailInfo(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
-                        .shimmer(16.dp)
+                        .shimmer(12.dp)
                 )
             },
             error = {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
+                        .height(180.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -222,8 +238,7 @@ private fun MovieDetailInfo(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(12.dp))
         )
 
         Text(
@@ -244,6 +259,9 @@ private fun MovieDetailInfo(
             text = movie.description,
             style = MaterialTheme.typography.bodyLarge
         )
+
+        // Cast and Crew Section
+        CastAndCrewSection(creditsState = creditsState)
 
         Spacer(modifier = Modifier.height(8.dp))
 

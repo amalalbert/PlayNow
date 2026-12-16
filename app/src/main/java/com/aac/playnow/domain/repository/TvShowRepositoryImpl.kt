@@ -6,6 +6,7 @@ import com.aac.playnow.data.datasource.remote.TvShowRemoteDataSource
 import com.aac.playnow.data.mapper.selectTrailer
 import com.aac.playnow.data.mapper.toDomain
 import com.aac.playnow.data.mapper.toEntity
+import com.aac.playnow.domain.model.Credits
 import com.aac.playnow.domain.model.Season
 import com.aac.playnow.domain.model.Trailer
 import com.aac.playnow.domain.model.TvShow
@@ -104,7 +105,22 @@ class TvShowRepositoryImpl @Inject constructor(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} " )
+            Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
+            null
+        }
+    }
+
+    override suspend fun fetchCredits(tvShowId: String): Credits? {
+        val numericId = tvShowId.toIntOrNull() ?: return null
+
+        return try {
+            remoteDataSource
+                .fetchTvShowCredits(numericId)
+                .toDomain()
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception fetching credits: ${exception.message}")
             null
         }
     }
