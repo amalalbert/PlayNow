@@ -101,7 +101,7 @@ fun TrailerPlayer(
 
                 Button(
                     colors = ButtonDefaults.buttonColors().copy(
-                        containerColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = MaterialTheme.colorScheme.primary
                     ),
                     onClick = {
                         val youtubeUri =
@@ -114,7 +114,7 @@ fun TrailerPlayer(
                 ) {
                     Text(
                         text = "Watch on YouTube",
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
