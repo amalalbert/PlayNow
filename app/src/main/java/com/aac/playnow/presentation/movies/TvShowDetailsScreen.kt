@@ -227,7 +227,7 @@ fun TvShowDetailsContent(
                         }
                     },
                     shape = RoundedCornerShape(16.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    containerColor = MaterialTheme.colorScheme.onPrimary,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     actionContentColor = MaterialTheme.colorScheme.primary
                 ) {
