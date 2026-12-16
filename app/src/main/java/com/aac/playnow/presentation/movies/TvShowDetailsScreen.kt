@@ -379,7 +379,7 @@ private fun TvShowDetailsSuccessContent(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             TrailerPlayer(
                 trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
                 isLoading = trailerState is TrailerUiState.Loading
