@@ -428,8 +428,8 @@ fun MovieScreen(
                                         "No matching movies found for \"${movieState.query}\"."
                                     },
                                     icon = Icons.Filled.Search,
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.secondaryContainer,
                                     actionLabel = if (movieState.query.isNotBlank()) "Clear Search" else null,
                                     onActionClick = if (movieState.query.isNotBlank()) {
                                         { updateSearchQuery("") }
@@ -600,8 +600,8 @@ fun MovieScreen(
                                         "No matching TV shows found for \"${tvState.query}\"."
                                     },
                                     icon = Icons.Filled.Search,
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.tertiaryContainer,
                                     actionLabel = if (tvState.query.isNotBlank()) "Clear Search" else null,
                                     onActionClick = if (tvState.query.isNotBlank()) {
                                         { updateSearchQuery("") }
@@ -634,8 +634,8 @@ fun MovieScreen(
                             title = "No Watched Items",
                             message = "Movies and TV shows you mark as watched will appear here.",
                             icon = Icons.Filled.Check,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {

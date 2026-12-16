@@ -203,8 +203,8 @@ fun ExploreScreen(
                         "No matching movies or TV shows found for \"${state.query}\"."
                     },
                     icon = Icons.Filled.Search,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.secondaryContainer,
                     actionLabel = if (state.query.isNotBlank()) "Clear Search" else null,
                     onActionClick = if (state.query.isNotBlank()) {
                         { viewModel.onQueryChanged("") }
