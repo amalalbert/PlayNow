@@ -6,6 +6,7 @@ import com.aac.playnow.data.datasource.remote.MovieRemoteDataSource
 import com.aac.playnow.data.mapper.selectTrailer
 import com.aac.playnow.data.mapper.toDomain
 import com.aac.playnow.data.mapper.toEntity
+import com.aac.playnow.domain.model.Credits
 import com.aac.playnow.domain.model.Movie
 import com.aac.playnow.domain.model.Trailer
 import kotlinx.coroutines.CancellationException
@@ -107,6 +108,21 @@ class MovieRepositoryImpl @Inject constructor(
             throw exception
         } catch (exception: Exception) {
             Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
+            null
+        }
+    }
+
+    override suspend fun fetchCredits(movieId: String): Credits? {
+        val numericId = movieId.toIntOrNull() ?: return null
+
+        return try {
+            remoteDataSource
+                .fetchMovieCredits(numericId)
+                .toDomain()
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception fetching credits: ${exception.message}")
             null
         }
     }

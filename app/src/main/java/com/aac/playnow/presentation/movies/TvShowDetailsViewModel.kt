@@ -19,6 +19,7 @@ import com.aac.playnow.domain.usecase.ObserveWatchedEpisodesUseCase
 import com.aac.playnow.domain.usecase.SetWatchStatusUseCase
 import com.aac.playnow.domain.usecase.ToggleWatchedEpisodeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.coroutines.cancellation.CancellationException
 
 @Immutable
 sealed interface TvShowDetailsUiState {
@@ -84,6 +84,12 @@ class TvShowDetailsViewModel @Inject constructor(
     val trailerState: StateFlow<TrailerUiState> =
         _trailerState
 
+    private val _creditsState =
+        MutableStateFlow<CreditsUiState>(CreditsUiState.Loading)
+
+    val creditsState: StateFlow<CreditsUiState> =
+        _creditsState
+
     val uiState: StateFlow<TvShowDetailsUiState> = combine(
         tvShow,
         selectedSeasonNumber,
@@ -123,6 +129,7 @@ class TvShowDetailsViewModel @Inject constructor(
     init {
         loadTvShowDetails()
         loadTrailer()
+        loadCredits()
     }
 
     fun selectWatchStatus(status: WatchStatus) {
@@ -250,6 +257,21 @@ class TvShowDetailsViewModel @Inject constructor(
             } catch (exception: Exception) {
                 Log.e("::PlayNow::", "Exception:${exception.cause}:${exception.message} ")
                 TrailerUiState.Ready(null)
+            }
+        }
+    }
+
+    private fun loadCredits() {
+        viewModelScope.launch {
+            _creditsState.value = try {
+                CreditsUiState.Ready(
+                    repository.fetchCredits(tvShowId)
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("::PlayNow::", "Exception fetching credits: ${exception.message}")
+                CreditsUiState.Ready(null)
             }
         }
     }

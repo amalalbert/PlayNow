@@ -41,6 +41,7 @@ import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.Movie
 import com.aac.playnow.domain.model.WatchStatus
+import com.aac.playnow.presentation.components.CastAndCrewSection
 import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
@@ -52,12 +53,14 @@ fun MovieDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
+    val creditsState by viewModel.creditsState.collectAsStateWithLifecycle()
     val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
 
     MovieDetailsContent(
         uiState = uiState,
         onBack = onBack,
         trailerState = trailerState,
+        creditsState = creditsState,
         watchStatus = watchStatus,
         onSelectStatus = viewModel::selectWatchStatus
     )
@@ -69,6 +72,7 @@ fun MovieDetailsContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
+    creditsState: CreditsUiState = CreditsUiState.Loading,
     watchStatus: WatchStatus = WatchStatus.NOT_WATCHED,
     onSelectStatus: (WatchStatus) -> Unit = {}
 ) {
@@ -143,6 +147,7 @@ fun MovieDetailsContent(
                 MovieDetailInfo(
                     movie = uiState.movie,
                     trailerState = trailerState,
+                    creditsState = creditsState,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -183,7 +188,8 @@ private fun MovieDetailsShimmer(
 private fun MovieDetailInfo(
     movie: Movie,
     modifier: Modifier = Modifier,
-    trailerState: TrailerUiState = TrailerUiState.Loading
+    trailerState: TrailerUiState = TrailerUiState.Loading,
+    creditsState: CreditsUiState = CreditsUiState.Loading
 ) {
     val context = LocalContext.current
     val posterUrl = movie.posterPath?.let { path ->
@@ -253,6 +259,9 @@ private fun MovieDetailInfo(
             text = movie.description,
             style = MaterialTheme.typography.bodyLarge
         )
+
+        // Cast and Crew Section
+        CastAndCrewSection(creditsState = creditsState)
 
         Spacer(modifier = Modifier.height(8.dp))
 

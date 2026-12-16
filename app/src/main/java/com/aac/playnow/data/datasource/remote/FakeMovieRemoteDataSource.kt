@@ -1,5 +1,6 @@
 package com.aac.playnow.data.datasource.remote
 
+import com.aac.playnow.data.model.CreditsResponseDto
 import com.aac.playnow.data.model.MovieDto
 import com.aac.playnow.data.model.TmdbVideoDto
 import kotlinx.coroutines.delay
@@ -63,6 +64,10 @@ class FakeMovieRemoteDataSource @Inject constructor() : MovieRemoteDataSource {
     }
 
     override suspend fun fetchMovieVideos(movieId: Int): List<TmdbVideoDto> {
-        TODO("Not yet implemented")
+        return emptyList()
+    }
+
+    override suspend fun fetchMovieCredits(movieId: Int): CreditsResponseDto {
+        return CreditsResponseDto()
     }
 }
