@@ -15,4 +15,5 @@ interface TvShowRepository {
     suspend fun refreshTvShows()
     suspend fun fetchTrailer(tvShowId: String): Trailer?
     suspend fun fetchCredits(tvShowId: String): Credits?
+    suspend fun fetchRecommendations(tvShowId: String): List<TvShow>
 }

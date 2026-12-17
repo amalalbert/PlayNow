@@ -70,4 +70,8 @@ class FakeMovieRemoteDataSource @Inject constructor() : MovieRemoteDataSource {
     override suspend fun fetchMovieCredits(movieId: Int): CreditsResponseDto {
         return CreditsResponseDto()
     }
+
+    override suspend fun fetchMovieRecommendations(movieId: Int): List<MovieDto> {
+        return remoteMovies.shuffled()
+    }
 }

@@ -82,9 +82,16 @@ class MovieDetailsViewModel @Inject constructor(
     val creditsState: StateFlow<CreditsUiState> =
         _creditsState
 
+    private val _recommendationsState =
+        MutableStateFlow<RecommendationsUiState<Movie>>(RecommendationsUiState.Loading)
+
+    val recommendationsState: StateFlow<RecommendationsUiState<Movie>> =
+        _recommendationsState
+
     init {
         loadTrailer()
         loadCredits()
+        loadRecommendations()
     }
 
     fun selectWatchStatus(status: WatchStatus) {
@@ -127,6 +134,21 @@ class MovieDetailsViewModel @Inject constructor(
             } catch (exception: Exception) {
                 Log.e("::PlayNow::", "Exception fetching credits: ${exception.message}")
                 CreditsUiState.Ready(null)
+            }
+        }
+    }
+
+    private fun loadRecommendations() {
+        viewModelScope.launch {
+            _recommendationsState.value = try {
+                RecommendationsUiState.Ready(
+                    repository.fetchRecommendations(movieId)
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("::PlayNow::", "Exception fetching movie recommendations: ${exception.message}")
+                RecommendationsUiState.Ready(emptyList())
             }
         }
     }

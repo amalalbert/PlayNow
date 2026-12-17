@@ -126,4 +126,18 @@ class MovieRepositoryImpl @Inject constructor(
             null
         }
     }
+
+    override suspend fun fetchRecommendations(movieId: String): List<Movie> {
+        val numericId = movieId.toIntOrNull() ?: return emptyList()
+        return try {
+            remoteDataSource
+                .fetchMovieRecommendations(numericId)
+                .map { it.toDomain() }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception fetching movie recommendations: ${exception.message}")
+            emptyList()
+        }
+    }
 }
