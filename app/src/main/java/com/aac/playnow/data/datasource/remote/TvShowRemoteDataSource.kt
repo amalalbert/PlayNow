@@ -12,4 +12,5 @@ interface TvShowRemoteDataSource {
     suspend fun fetchSeasonDetails(seriesId: Int, seasonNumber: Int): SeasonDto
     suspend fun fetchTvShowVideos(seriesId: Int): List<TmdbVideoDto>
     suspend fun fetchTvShowCredits(seriesId: Int): CreditsResponseDto
+    suspend fun fetchTvShowRecommendations(seriesId: Int): List<TvShowDto>
 }

@@ -36,4 +36,8 @@ class RetrofitTvShowRemoteDataSource @Inject constructor(
     override suspend fun fetchTvShowCredits(seriesId: Int): CreditsResponseDto {
         return movieApi.getTvShowCredits(seriesId)
     }
+
+    override suspend fun fetchTvShowRecommendations(seriesId: Int): List<TvShowDto> {
+        return movieApi.getTvShowRecommendations(seriesId).results
+    }
 }

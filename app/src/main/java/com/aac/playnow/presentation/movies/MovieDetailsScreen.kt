@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +43,7 @@ import com.aac.playnow.R
 import com.aac.playnow.domain.model.Movie
 import com.aac.playnow.domain.model.WatchStatus
 import com.aac.playnow.presentation.components.CastAndCrewSection
+import com.aac.playnow.presentation.components.RecommendationsSection
 import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
@@ -49,11 +51,13 @@ import com.aac.playnow.utils.shimmer
 @Composable
 fun MovieDetailsScreen(
     onBack: () -> Unit,
+    onMovieClick: (String) -> Unit = {},
     viewModel: MovieDetailsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
     val creditsState by viewModel.creditsState.collectAsStateWithLifecycle()
+    val recommendationsState by viewModel.recommendationsState.collectAsStateWithLifecycle()
     val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
 
     MovieDetailsContent(
@@ -61,8 +65,10 @@ fun MovieDetailsScreen(
         onBack = onBack,
         trailerState = trailerState,
         creditsState = creditsState,
+        recommendationsState = recommendationsState,
         watchStatus = watchStatus,
-        onSelectStatus = viewModel::selectWatchStatus
+        onSelectStatus = viewModel::selectWatchStatus,
+        onRecommendationClick = onMovieClick
     )
 }
 
@@ -73,13 +79,16 @@ fun MovieDetailsContent(
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
     creditsState: CreditsUiState = CreditsUiState.Loading,
+    recommendationsState: RecommendationsUiState<Movie> = RecommendationsUiState.Loading,
     watchStatus: WatchStatus = WatchStatus.NOT_WATCHED,
-    onSelectStatus: (WatchStatus) -> Unit = {}
+    onSelectStatus: (WatchStatus) -> Unit = {},
+    onRecommendationClick: (String) -> Unit = {}
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -148,6 +157,8 @@ fun MovieDetailsContent(
                     movie = uiState.movie,
                     trailerState = trailerState,
                     creditsState = creditsState,
+                    recommendationsState = recommendationsState,
+                    onRecommendationClick = onRecommendationClick,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -189,7 +200,9 @@ private fun MovieDetailInfo(
     movie: Movie,
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
-    creditsState: CreditsUiState = CreditsUiState.Loading
+    creditsState: CreditsUiState = CreditsUiState.Loading,
+    recommendationsState: RecommendationsUiState<Movie> = RecommendationsUiState.Loading,
+    onRecommendationClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val posterUrl = movie.posterPath?.let { path ->
@@ -260,9 +273,6 @@ private fun MovieDetailInfo(
             style = MaterialTheme.typography.bodyLarge
         )
 
-        // Cast and Crew Section
-        CastAndCrewSection(creditsState = creditsState)
-
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
@@ -288,5 +298,14 @@ private fun MovieDetailInfo(
                 )
             }
         }
+
+        // Cast and Crew Section
+        CastAndCrewSection(creditsState = creditsState)
+
+        // Recommendations Section
+        RecommendationsSection(
+            recommendationsState = recommendationsState,
+            onItemClick = onRecommendationClick
+        )
     }
 }
