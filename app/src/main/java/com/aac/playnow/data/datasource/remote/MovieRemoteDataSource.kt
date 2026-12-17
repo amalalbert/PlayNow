@@ -19,4 +19,8 @@ interface MovieRemoteDataSource {
     suspend fun fetchMovieCredits(
         movieId: Int
     ): CreditsResponseDto
+
+    suspend fun fetchMovieRecommendations(
+        movieId: Int
+    ): List<MovieDto>
 }

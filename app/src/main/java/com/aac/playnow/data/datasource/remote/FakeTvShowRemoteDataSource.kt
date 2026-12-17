@@ -104,4 +104,8 @@ class FakeTvShowRemoteDataSource @Inject constructor() : TvShowRemoteDataSource 
     override suspend fun fetchTvShowCredits(seriesId: Int): CreditsResponseDto {
         return CreditsResponseDto()
     }
+
+    override suspend fun fetchTvShowRecommendations(seriesId: Int): List<TvShowDto> {
+        return fakeTvShows.shuffled()
+    }
 }

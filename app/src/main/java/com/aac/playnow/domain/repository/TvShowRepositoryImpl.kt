@@ -124,4 +124,19 @@ class TvShowRepositoryImpl @Inject constructor(
             null
         }
     }
+
+    override suspend fun fetchRecommendations(tvShowId: String): List<TvShow> {
+        val numericId = tvShowId.toIntOrNull() ?: return emptyList()
+
+        return try {
+            remoteDataSource
+                .fetchTvShowRecommendations(numericId)
+                .map { it.toDomain() }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.e("::PlayNow::", "Exception fetching TV show recommendations: ${exception.message}")
+            emptyList()
+        }
+    }
 }

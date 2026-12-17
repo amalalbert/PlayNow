@@ -16,4 +16,5 @@ interface MovieRepository {
     suspend fun refreshMovies()
     suspend fun fetchTrailer(movieId: String): Trailer?
     suspend fun fetchCredits(movieId: String): Credits?
+    suspend fun fetchRecommendations(movieId: String): List<Movie>
 }

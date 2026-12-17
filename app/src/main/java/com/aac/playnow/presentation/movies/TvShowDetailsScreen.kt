@@ -60,10 +60,12 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.Episode
+import com.aac.playnow.domain.model.TvShow
 import com.aac.playnow.domain.model.WatchStatus
 import com.aac.playnow.domain.model.WatchedEpisode
 import com.aac.playnow.presentation.components.CastAndCrewSection
 import com.aac.playnow.presentation.components.MarkAllEpisodesConfirmationDialog
+import com.aac.playnow.presentation.components.RecommendationsSection
 import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
@@ -71,11 +73,13 @@ import com.aac.playnow.utils.shimmer
 @Composable
 fun TvShowDetailsScreen(
     onBack: () -> Unit,
+    onTvShowClick: (String) -> Unit = {},
     viewModel: TvShowDetailsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trailerState by viewModel.trailerState.collectAsStateWithLifecycle()
     val creditsState by viewModel.creditsState.collectAsStateWithLifecycle()
+    val recommendationsState by viewModel.recommendationsState.collectAsStateWithLifecycle()
     val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
     val watchedEpisodes by viewModel.watchedEpisodes.collectAsStateWithLifecycle()
 
@@ -97,6 +101,7 @@ fun TvShowDetailsScreen(
         onBack = onBack,
         trailerState = trailerState,
         creditsState = creditsState,
+        recommendationsState = recommendationsState,
         watchStatus = watchStatus,
         watchedEpisodes = watchedEpisodes,
         onSelectStatus = { newStatus ->
@@ -106,7 +111,8 @@ fun TvShowDetailsScreen(
                 viewModel.selectWatchStatus(newStatus)
             }
         },
-        onToggleEpisodeWatched = viewModel::toggleEpisodeCompletion
+        onToggleEpisodeWatched = viewModel::toggleEpisodeCompletion,
+        onRecommendationClick = onTvShowClick
     )
 }
 
@@ -118,10 +124,12 @@ fun TvShowDetailsContent(
     modifier: Modifier = Modifier,
     trailerState: TrailerUiState = TrailerUiState.Loading,
     creditsState: CreditsUiState = CreditsUiState.Loading,
+    recommendationsState: RecommendationsUiState<TvShow> = RecommendationsUiState.Loading,
     watchStatus: WatchStatus = WatchStatus.NOT_WATCHED,
     watchedEpisodes: List<WatchedEpisode> = emptyList(),
     onSelectStatus: (WatchStatus) -> Unit = {},
-    onToggleEpisodeWatched: (Episode) -> Unit = {}
+    onToggleEpisodeWatched: (Episode) -> Unit = {},
+    onRecommendationClick: (String) -> Unit = {}
 ) {
     var selectedEpisodeForDetail by remember { mutableStateOf<Episode?>(null) }
 
@@ -199,8 +207,10 @@ fun TvShowDetailsContent(
                         onSeasonSelect = onSeasonSelect,
                         trailerState = trailerState,
                         creditsState = creditsState,
+                        recommendationsState = recommendationsState,
                         watchedEpisodes = watchedEpisodes,
                         onToggleEpisodeWatched = onToggleEpisodeWatched,
+                        onRecommendationClick = onRecommendationClick,
                         onEpisodeClick = { episode ->
                             selectedEpisodeForDetail = episode
                         }
@@ -300,9 +310,11 @@ private fun TvShowDetailsSuccessContent(
     successState: TvShowDetailsUiState.Success,
     trailerState: TrailerUiState,
     creditsState: CreditsUiState,
+    recommendationsState: RecommendationsUiState<TvShow>,
     onSeasonSelect: (Int) -> Unit,
     watchedEpisodes: List<WatchedEpisode>,
     onToggleEpisodeWatched: (Episode) -> Unit,
+    onRecommendationClick: (String) -> Unit,
     onEpisodeClick: (Episode) -> Unit
 ) {
     val show = successState.tvShow
@@ -367,12 +379,7 @@ private fun TvShowDetailsSuccessContent(
                 )
             }
         }
-
-        // Cast and Crew Section
-        item {
-            CastAndCrewSection(creditsState = creditsState)
-        }
-
+        // Trailer
         item {
             Text(
                 text = "Trailer",
@@ -383,6 +390,19 @@ private fun TvShowDetailsSuccessContent(
             TrailerPlayer(
                 trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
                 isLoading = trailerState is TrailerUiState.Loading
+            )
+        }
+
+        // Cast and Crew Section
+        item {
+            CastAndCrewSection(creditsState = creditsState)
+        }
+
+        // Recommendations Section
+        item {
+            RecommendationsSection(
+                recommendationsState = recommendationsState,
+                onItemClick = onRecommendationClick
             )
         }
 
@@ -604,7 +624,7 @@ private fun EpisodeItemShimmer(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(80.dp)
             .shimmer(8.dp)

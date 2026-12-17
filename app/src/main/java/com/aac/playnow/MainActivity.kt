@@ -151,6 +151,13 @@ class MainActivity : ComponentActivity() {
                                     ConcurrentExecutionGuard.run("navigate_back") {
                                         navController.popBackStack()
                                     }
+                                },
+                                onMovieClick = { recommendedId ->
+                                    ConcurrentExecutionGuard.run("navigate_rec_movie_$recommendedId") {
+                                        navController.navigate(PlayNowRoute.movieDetails(recommendedId)) {
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 }
                             )
                         }
@@ -168,6 +175,13 @@ class MainActivity : ComponentActivity() {
                                 onBack = {
                                     ConcurrentExecutionGuard.run("navigate_back") {
                                         navController.popBackStack()
+                                    }
+                                },
+                                onTvShowClick = { recommendedId ->
+                                    ConcurrentExecutionGuard.run("navigate_rec_tv_$recommendedId") {
+                                        navController.navigate(PlayNowRoute.tvDetails(recommendedId)) {
+                                            launchSingleTop = true
+                                        }
                                     }
                                 }
                             )

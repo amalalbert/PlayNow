@@ -88,4 +88,18 @@ interface MovieApi {
         @Path("series_id") seriesId: Int,
         @Query("language") language: String = "en-US"
     ): CreditsResponseDto
+
+    @GET("movie/{movie_id}/recommendations")
+    suspend fun getMovieRecommendations(
+        @Path("movie_id") movieId: Int,
+        @Query("language") language: String = "en-US",
+        @Query("page") page: Int = 1
+    ): TmdbMovieResponseDto
+
+    @GET("tv/{series_id}/recommendations")
+    suspend fun getTvShowRecommendations(
+        @Path("series_id") seriesId: Int,
+        @Query("language") language: String = "en-US",
+        @Query("page") page: Int = 1
+    ): TmdbTvResponseDto
 }

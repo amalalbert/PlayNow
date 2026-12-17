@@ -37,4 +37,10 @@ class RetrofitMovieRemoteDataSource @Inject constructor(
     ): CreditsResponseDto {
         return movieApi.getMovieCredits(movieId)
     }
+
+    override suspend fun fetchMovieRecommendations(
+        movieId: Int
+    ): List<MovieDto> {
+        return movieApi.getMovieRecommendations(movieId).results
+    }
 }
