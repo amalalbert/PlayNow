@@ -12,6 +12,10 @@ interface MovieRemoteDataSource {
         query: String
     ): List<MovieDto>
 
+    suspend fun fetchMovieDetails(
+        movieId: Int
+    ): MovieDto
+
     suspend fun fetchMovieVideos(
         movieId: Int
     ): List<TmdbVideoDto>

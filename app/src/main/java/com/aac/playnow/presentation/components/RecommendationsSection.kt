@@ -34,6 +34,7 @@ import com.aac.playnow.R
 import com.aac.playnow.domain.model.Movie
 import com.aac.playnow.domain.model.TvShow
 import com.aac.playnow.presentation.movies.RecommendationsUiState
+import com.aac.playnow.utils.ConcurrentExecutionGuard
 import com.aac.playnow.utils.shimmer
 
 @Composable
@@ -93,7 +94,11 @@ fun <T> RecommendationsSection(
                     modifier = Modifier
                         .width(110.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { onItemClick(id) }
+                        .clickable {
+                            ConcurrentExecutionGuard.run("recommendation_$id") {
+                                onItemClick(id)
+                            }
+                        }
                         .padding(4.dp)
                 ) {
                     SubcomposeAsyncImage(

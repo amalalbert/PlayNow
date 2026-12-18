@@ -120,18 +120,14 @@ class MainActivity : ComponentActivity() {
                                     ConcurrentExecutionGuard.run("navigate_movie_$movieId") {
                                         navController.navigate(
                                             PlayNowRoute.movieDetails(movieId)
-                                        ) {
-                                            launchSingleTop = true
-                                        }
+                                        )
                                     }
                                 },
                                 onTvShowClick = { tvShowId ->
                                     ConcurrentExecutionGuard.run("navigate_tv_$tvShowId") {
                                         navController.navigate(
                                             PlayNowRoute.tvDetails(tvShowId)
-                                        ) {
-                                            launchSingleTop = true
-                                        }
+                                        )
                                     }
                                 }
                             )
@@ -154,9 +150,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onMovieClick = { recommendedId ->
                                     ConcurrentExecutionGuard.run("navigate_rec_movie_$recommendedId") {
-                                        navController.navigate(PlayNowRoute.movieDetails(recommendedId)) {
-                                            launchSingleTop = true
-                                        }
+                                        navController.navigate(PlayNowRoute.movieDetails(recommendedId))
                                     }
                                 }
                             )
@@ -179,9 +173,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onTvShowClick = { recommendedId ->
                                     ConcurrentExecutionGuard.run("navigate_rec_tv_$recommendedId") {
-                                        navController.navigate(PlayNowRoute.tvDetails(recommendedId)) {
-                                            launchSingleTop = true
-                                        }
+                                        navController.navigate(PlayNowRoute.tvDetails(recommendedId))
                                     }
                                 }
                             )
@@ -196,16 +188,12 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onMovieClick = { movieId ->
                                     ConcurrentExecutionGuard.run("explore_movie_$movieId") {
-                                        navController.navigate(PlayNowRoute.movieDetails(movieId)) {
-                                            launchSingleTop = true
-                                        }
+                                        navController.navigate(PlayNowRoute.movieDetails(movieId))
                                     }
                                 },
                                 onTvShowClick = { tvShowId ->
                                     ConcurrentExecutionGuard.run("explore_tv_$tvShowId") {
-                                        navController.navigate(PlayNowRoute.tvDetails(tvShowId)) {
-                                            launchSingleTop = true
-                                        }
+                                        navController.navigate(PlayNowRoute.tvDetails(tvShowId))
                                     }
                                 }
                             )
