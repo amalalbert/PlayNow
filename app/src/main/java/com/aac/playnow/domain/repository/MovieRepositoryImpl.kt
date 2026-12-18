@@ -66,12 +66,31 @@ class MovieRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getMovie(movieId: String): Flow<Movie?> {
-        return localDataSource
-            .getMovie(movieId)
-            .map { entity ->
-                entity?.toDomain()
+    override fun getMovie(movieId: String): Flow<Movie?> = flow {
+        val numericId = movieId.toIntOrNull()
+
+        val localEntity = localDataSource.getMovie(movieId).first()
+        if (localEntity != null) {
+            emit(localEntity.toDomain())
+        }
+
+        if (numericId != null) {
+            try {
+                val remoteDto = remoteDataSource.fetchMovieDetails(numericId)
+                val domainMovie = remoteDto.toDomain()
+                localDataSource.upsertMovies(listOf(domainMovie.toEntity()))
+                emit(domainMovie)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("::PlayNow::", "Error fetching movie details for $movieId: ${exception.message}")
+                if (localEntity == null) {
+                    emit(null)
+                }
             }
+        } else if (localEntity == null) {
+            emit(null)
+        }
     }
 
     override suspend fun refreshMovies() {

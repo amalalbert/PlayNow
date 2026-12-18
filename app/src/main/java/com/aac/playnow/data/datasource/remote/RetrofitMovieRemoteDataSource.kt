@@ -26,6 +26,10 @@ class RetrofitMovieRemoteDataSource @Inject constructor(
         ).results
     }
 
+    override suspend fun fetchMovieDetails(movieId: Int): MovieDto {
+        return movieApi.getMovie(movieId)
+    }
+
     override suspend fun fetchMovieVideos(
         movieId: Int
     ): List<TmdbVideoDto> {
