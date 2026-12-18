@@ -49,8 +49,31 @@ class TvShowRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getTvShow(id: String): Flow<TvShow?> {
-        return localDataSource.getTvShow(id).map { it?.toDomain() }
+    override fun getTvShow(id: String): Flow<TvShow?> = flow {
+        val numericId = id.toIntOrNull()
+
+        val localEntity = localDataSource.getTvShow(id).first()
+        if (localEntity != null) {
+            emit(localEntity.toDomain())
+        }
+
+        if (numericId != null) {
+            try {
+                val remoteDto = remoteDataSource.fetchTvShowDetails(numericId)
+                val domainShow = remoteDto.toDomain()
+                localDataSource.upsertTvShows(listOf(domainShow.toEntity()))
+                emit(domainShow)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.e("::PlayNow::", "Error fetching TV show details for $id: ${exception.message}")
+                if (localEntity == null) {
+                    emit(null)
+                }
+            }
+        } else if (localEntity == null) {
+            emit(null)
+        }
     }
 
     override suspend fun fetchTvShowDetails(id: String): TvShow? {

@@ -63,6 +63,10 @@ class FakeMovieRemoteDataSource @Inject constructor() : MovieRemoteDataSource {
         }
     }
 
+    override suspend fun fetchMovieDetails(movieId: Int): MovieDto {
+        return remoteMovies.firstOrNull { it.id == movieId } ?: remoteMovies.first()
+    }
+
     override suspend fun fetchMovieVideos(movieId: Int): List<TmdbVideoDto> {
         return emptyList()
     }
