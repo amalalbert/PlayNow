@@ -1,6 +1,8 @@
 package com.aac.playnow.presentation.components
 
+import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.aac.playnow.presentation.movies.CreditsUiState
+import com.aac.playnow.utils.buildGoogleSearchUrl
 import com.aac.playnow.utils.shimmer
 
 @Composable
@@ -42,6 +46,7 @@ fun CastAndCrewSection(
 ) {
     val credits = (creditsState as? CreditsUiState.Ready)?.credits ?: return
     if (credits.cast.isEmpty() && credits.crew.isEmpty()) return
+    val context = LocalContext.current
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -63,7 +68,15 @@ fun CastAndCrewSection(
                 ) { castMember ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(84.dp)
+                        modifier = Modifier
+                            .width(84.dp)
+                            .clickable(onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    buildGoogleSearchUrl(castMember.name).toUri()
+                                )
+                                context.startActivity(intent)
+                            })
                     ) {
                         val profileUrl = castMember.profilePath?.let { path ->
                             if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"

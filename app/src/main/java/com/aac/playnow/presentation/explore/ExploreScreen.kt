@@ -192,9 +192,7 @@ fun ExploreScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
+                    CircularProgressIndicator()
                 }
             } else if (showEmptyExplore) {
                 AnimatedEmptyState(
