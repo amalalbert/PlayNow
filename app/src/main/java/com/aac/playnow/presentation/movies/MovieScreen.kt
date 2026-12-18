@@ -267,455 +267,454 @@ fun MovieScreen(
             }
 
         ) { tabIndex ->
-            if (tabIndex == 0) {
-                // MOVIES TAB
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            when (tabIndex) {
+                0 -> {
+                    // MOVIES TAB
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Movies found: ${movieState.movies.size}",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-
-                    PullToRefreshBox(
-                        isRefreshing = movieState.isRefreshing,
-                        onRefresh = {
-                            ConcurrentExecutionGuard.run("refresh_movies", 1000L) {
-                                movieViewModel.refreshMovies()
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            val showEmptyMovies =
-                                movieState.movies.isEmpty() && !movieState.isRefreshing && !movieState.isLoading
-
-                            LazyColumn(
-                                state = movieListState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .alpha(if (showEmptyMovies || movieState.isLoading) 0f else 1f),
-                                contentPadding = PaddingValues(vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(
-                                    items = movieState.movies,
-                                    key = { it.id }
-                                ) { movie ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .animateItem()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                ConcurrentExecutionGuard.run("movie_item_${movie.id}") {
-                                                    onMovieClick(movie.id)
-                                                }
-                                            }
-                                            .padding(vertical = 4.dp, horizontal = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        val posterUrl = movie.posterPath?.let { path ->
-                                            if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
-                                        }
-
-                                        SubcomposeAsyncImage(
-                                            model = ImageRequest.Builder(LocalContext.current)
-                                                .data(posterUrl)
-                                                .crossfade(true)
-                                                .build(),
-                                            loading = {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(50.dp, 75.dp)
-                                                        .background(
-                                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                                            shape = RoundedCornerShape(8.dp)
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(20.dp),
-                                                    )
-                                                }
-                                            },
-                                            error = {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(50.dp, 75.dp)
-                                                        .background(
-                                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                                            shape = RoundedCornerShape(8.dp)
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Image(
-                                                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(36.dp)
-                                                    )
-                                                }
-                                            },
-                                            contentDescription = movie.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .size(50.dp, 75.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                        )
-
-                                        Column(
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Text(
-                                                    text = movie.title,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-
-                                                Surface(
-                                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                                    shape = RoundedCornerShape(8.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "MOVIE",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                        modifier = Modifier.padding(
-                                                            horizontal = 6.dp,
-                                                            vertical = 2.dp
-                                                        )
-                                                    )
-                                                }
-                                            }
-
-                                            Text(
-                                                text = movie.description,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                maxLines = 3,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (movieState.isLoading) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                }
-                            } else if (showEmptyMovies) {
-                                AnimatedEmptyState(
-                                    title = if (movieState.query.isBlank()) "No Movies Stored" else "No Matching Movies",
-                                    message = if (movieState.query.isBlank()) {
-                                        "No movies are currently cached. Pull down to refresh the list."
-                                    } else {
-                                        "No matching movies found for \"${movieState.query}\"."
-                                    },
-                                    icon = Icons.Filled.Search,
-                                    containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    actionLabel = if (movieState.query.isNotBlank()) "Clear Search" else null,
-                                    onActionClick = if (movieState.query.isNotBlank()) {
-                                        { updateSearchQuery("") }
-                                    } else null,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                    }
-                }
-            } else if (tabIndex == 1) {
-                // TV SHOWS TAB
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "TV Shows found: ${tvState.tvShows.size}",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-
-                    PullToRefreshBox(
-                        isRefreshing = tvState.isRefreshing,
-                        onRefresh = {
-                            ConcurrentExecutionGuard.run("refresh_tv", 1000L) {
-                                tvShowViewModel.refreshTvShows()
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            val showEmptyTv = tvState.tvShows.isEmpty() && !tvState.isRefreshing && !tvState.isLoading
-
-                            LazyColumn(
-                                state = tvListState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .alpha(if (showEmptyTv || tvState.isLoading) 0f else 1f),
-                                contentPadding = PaddingValues(vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(
-                                    items = tvState.tvShows,
-                                    key = { it.id }
-                                ) { show ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .animateItem()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                ConcurrentExecutionGuard.run("tv_item_${show.id}") {
-                                                    onTvShowClick(show.id)
-                                                }
-                                            }
-                                            .padding(vertical = 4.dp, horizontal = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        val posterUrl = show.posterPath?.let { path ->
-                                            if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
-                                        }
-
-                                        SubcomposeAsyncImage(
-                                            model = ImageRequest.Builder(LocalContext.current)
-                                                .data(posterUrl)
-                                                .crossfade(true)
-                                                .build(),
-                                            loading = {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(50.dp, 75.dp)
-                                                        .background(
-                                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                                            shape = RoundedCornerShape(8.dp)
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
-                                            },
-                                            error = {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(50.dp, 75.dp)
-                                                        .background(
-                                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                                            shape = RoundedCornerShape(8.dp)
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Image(
-                                                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(36.dp)
-                                                    )
-                                                }
-                                            },
-                                            contentDescription = show.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .size(50.dp, 75.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                        )
-
-                                        Column(
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Text(
-                                                    text = show.title,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-
-                                                Surface(
-                                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                                    shape = RoundedCornerShape(8.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "TV SHOW",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                        modifier = Modifier.padding(
-                                                            horizontal = 6.dp,
-                                                            vertical = 2.dp
-                                                        )
-                                                    )
-                                                }
-                                            }
-
-                                            Text(
-                                                text = show.description,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                maxLines = 3,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (tvState.isLoading) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator()
-                                }
-                            } else if (showEmptyTv) {
-                                AnimatedEmptyState(
-                                    title = if (tvState.query.isBlank()) "No TV Shows Stored" else "No Matching TV Shows",
-                                    message = if (tvState.query.isBlank()) {
-                                        "No TV shows are currently cached. Pull down to refresh the list."
-                                    } else {
-                                        "No matching TV shows found for \"${tvState.query}\"."
-                                    },
-                                    icon = Icons.Filled.Search,
-                                    containerColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    actionLabel = if (tvState.query.isNotBlank()) "Clear Search" else null,
-                                    onActionClick = if (tvState.query.isNotBlank()) {
-                                        { updateSearchQuery("") }
-                                    } else null,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                // WATCHED TAB
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Watched items: ${watchedMediaList.size}",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-
-                    if (watchedMediaList.isEmpty()) {
-                        AnimatedEmptyState(
-                            title = "No Watched Items",
-                            message = "Movies and TV shows you mark as watched will appear here.",
-                            icon = Icons.Filled.Check,
-                            containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        LazyColumn(
-                            state = watchedListState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            items(
-                                items = watchedMediaList,
-                                key = { "${it.mediaType.name}:${it.mediaId}" }
-                            ) { item ->
-                                Row(
+                            Text(
+                                text = "Movies found: ${movieState.movies.size}",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+
+                        PullToRefreshBox(
+                            isRefreshing = movieState.isRefreshing,
+                            onRefresh = {
+                                ConcurrentExecutionGuard.run("refresh_movies", 1000L) {
+                                    movieViewModel.refreshMovies()
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                val showEmptyMovies =
+                                    movieState.movies.isEmpty() && !movieState.isRefreshing && !movieState.isLoading
+
+                                LazyColumn(
+                                    state = movieListState,
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .animateItem()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            ConcurrentExecutionGuard.run("watched_item_${item.mediaId}") {
-                                                when (item.mediaType) {
-                                                    MediaType.MOVIE -> onMovieClick(item.mediaId)
-                                                    MediaType.TV_SHOW -> onTvShowClick(item.mediaId)
-                                                }
-                                            }
-                                        }
-                                        .padding(vertical = 4.dp, horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .fillMaxSize()
+                                        .alpha(if (showEmptyMovies || movieState.isLoading) 0f else 1f),
+                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    val posterUrl = item.posterPath?.let { path ->
-                                        if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
-                                    }
-
-                                    MoviePoster(
-                                        imageUrl = posterUrl,
-                                        contentDescription = item.title,
-                                        modifier = Modifier.size(50.dp, 75.dp)
-                                    )
-
-                                    Column(
-                                        modifier = Modifier.weight(1f)
-                                    ) {
+                                    items(
+                                        items = movieState.movies,
+                                        key = { it.id }
+                                    ) { movie ->
                                         Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .animateItem()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    ConcurrentExecutionGuard.run("movie_item_${movie.id}") {
+                                                        onMovieClick(movie.id)
+                                                    }
+                                                }
+                                                .padding(vertical = 4.dp, horizontal = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = item.title,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                modifier = Modifier.weight(1f)
+                                            val posterUrl = movie.posterPath?.let { path ->
+                                                if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                            }
+
+                                            SubcomposeAsyncImage(
+                                                model = ImageRequest.Builder(LocalContext.current)
+                                                    .data(posterUrl)
+                                                    .crossfade(true)
+                                                    .build(),
+                                                loading = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        CircularProgressIndicator()
+                                                    }
+                                                },
+                                                error = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Image(
+                                                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(36.dp)
+                                                        )
+                                                    }
+                                                },
+                                                contentDescription = movie.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(50.dp, 75.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
                                             )
 
-                                            Surface(
-                                                color = if (item.mediaType == MediaType.MOVIE) {
-                                                    MaterialTheme.colorScheme.primaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.tertiaryContainer
-                                                },
-                                                shape = RoundedCornerShape(8.dp)
+                                            Column(
+                                                modifier = Modifier.weight(1f)
                                             ) {
-                                                Text(
-                                                    text = item.mediaType.name.replace("_", " "),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.padding(
-                                                        horizontal = 6.dp,
-                                                        vertical = 2.dp
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = movie.title,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        modifier = Modifier.weight(1f)
                                                     )
+
+                                                    Surface(
+                                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "MOVIE",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            modifier = Modifier.padding(
+                                                                horizontal = 6.dp,
+                                                                vertical = 2.dp
+                                                            )
+                                                        )
+                                                    }
+                                                }
+
+                                                Text(
+                                                    text = movie.description,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
+                                    }
+                                }
 
-                                        Text(
-                                            text = "Marked as Watched",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                if (movieState.isLoading) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator()
+                                    }
+                                } else if (showEmptyMovies) {
+                                    AnimatedEmptyState(
+                                        title = if (movieState.query.isBlank()) "No Movies Stored" else "No Matching Movies",
+                                        message = if (movieState.query.isBlank()) {
+                                            "No movies are currently cached. Pull down to refresh the list."
+                                        } else {
+                                            "No matching movies found for \"${movieState.query}\"."
+                                        },
+                                        icon = Icons.Filled.Search,
+                                        containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        actionLabel = if (movieState.query.isNotBlank()) "Clear Search" else null,
+                                        onActionClick = if (movieState.query.isNotBlank()) {
+                                            { updateSearchQuery("") }
+                                        } else null,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                1 -> {
+                    // TV SHOWS TAB
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "TV Shows found: ${tvState.tvShows.size}",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+
+                        PullToRefreshBox(
+                            isRefreshing = tvState.isRefreshing,
+                            onRefresh = {
+                                ConcurrentExecutionGuard.run("refresh_tv", 1000L) {
+                                    tvShowViewModel.refreshTvShows()
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                val showEmptyTv =
+                                    tvState.tvShows.isEmpty() && !tvState.isRefreshing && !tvState.isLoading
+
+                                LazyColumn(
+                                    state = tvListState,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .alpha(if (showEmptyTv || tvState.isLoading) 0f else 1f),
+                                    contentPadding = PaddingValues(vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(
+                                        items = tvState.tvShows,
+                                        key = { it.id }
+                                    ) { show ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .animateItem()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable {
+                                                    ConcurrentExecutionGuard.run("tv_item_${show.id}") {
+                                                        onTvShowClick(show.id)
+                                                    }
+                                                }
+                                                .padding(vertical = 4.dp, horizontal = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            val posterUrl = show.posterPath?.let { path ->
+                                                if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                            }
+
+                                            SubcomposeAsyncImage(
+                                                model = ImageRequest.Builder(LocalContext.current)
+                                                    .data(posterUrl)
+                                                    .crossfade(true)
+                                                    .build(),
+                                                loading = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        CircularProgressIndicator()
+                                                    }
+                                                },
+                                                error = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(50.dp, 75.dp)
+                                                            .background(
+                                                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                                                shape = RoundedCornerShape(8.dp)
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Image(
+                                                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(36.dp)
+                                                        )
+                                                    }
+                                                },
+                                                contentDescription = show.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(50.dp, 75.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                            )
+
+                                            Column(
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = show.title,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+
+                                                    Surface(
+                                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "TV SHOW",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                            modifier = Modifier.padding(
+                                                                horizontal = 6.dp,
+                                                                vertical = 2.dp
+                                                            )
+                                                        )
+                                                    }
+                                                }
+
+                                                Text(
+                                                    text = show.description,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (tvState.isLoading) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator()
+                                    }
+                                } else if (showEmptyTv) {
+                                    AnimatedEmptyState(
+                                        title = if (tvState.query.isBlank()) "No TV Shows Stored" else "No Matching TV Shows",
+                                        message = if (tvState.query.isBlank()) {
+                                            "No TV shows are currently cached. Pull down to refresh the list."
+                                        } else {
+                                            "No matching TV shows found for \"${tvState.query}\"."
+                                        },
+                                        icon = Icons.Filled.Search,
+                                        containerColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                        actionLabel = if (tvState.query.isNotBlank()) "Clear Search" else null,
+                                        onActionClick = if (tvState.query.isNotBlank()) {
+                                            { updateSearchQuery("") }
+                                        } else null,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    // WATCHED TAB
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Watched items: ${watchedMediaList.size}",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+
+                        if (watchedMediaList.isEmpty()) {
+                            AnimatedEmptyState(
+                                title = "No Watched Items",
+                                message = "Movies and TV shows you mark as watched will appear here.",
+                                icon = Icons.Filled.Check,
+                                containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            LazyColumn(
+                                state = watchedListState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(
+                                    items = watchedMediaList,
+                                    key = { "${it.mediaType.name}:${it.mediaId}" }
+                                ) { item ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .animateItem()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                ConcurrentExecutionGuard.run("watched_item_${item.mediaId}") {
+                                                    when (item.mediaType) {
+                                                        MediaType.MOVIE -> onMovieClick(item.mediaId)
+                                                        MediaType.TV_SHOW -> onTvShowClick(item.mediaId)
+                                                    }
+                                                }
+                                            }
+                                            .padding(vertical = 4.dp, horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        val posterUrl = item.posterPath?.let { path ->
+                                            if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                        }
+
+                                        MoviePoster(
+                                            imageUrl = posterUrl,
+                                            contentDescription = item.title,
+                                            modifier = Modifier.size(50.dp, 75.dp)
                                         )
+
+                                        Column(
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = item.title,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+
+                                                Surface(
+                                                    color = if (item.mediaType == MediaType.MOVIE) {
+                                                        MaterialTheme.colorScheme.primaryContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.tertiaryContainer
+                                                    },
+                                                    shape = RoundedCornerShape(8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = item.mediaType.name.replace("_", " "),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(
+                                                            horizontal = 6.dp,
+                                                            vertical = 2.dp
+                                                        )
+                                                    )
+                                                }
+                                            }
+
+                                            Text(
+                                                text = "Marked as Watched",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                             }
