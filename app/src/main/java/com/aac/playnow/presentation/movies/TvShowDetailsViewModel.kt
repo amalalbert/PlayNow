@@ -20,6 +20,9 @@ import com.aac.playnow.domain.usecase.SetWatchStatusUseCase
 import com.aac.playnow.domain.usecase.ToggleWatchedEpisodeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -159,26 +162,60 @@ class TvShowDetailsViewModel @Inject constructor(
     fun markAllEpisodesAndShowCompleted() {
         val currentShow = (uiState.value as? TvShowDetailsUiState.Success)?.tvShow ?: return
         viewModelScope.launch {
-            val allEpisodesList = mutableListOf<WatchedEpisode>()
-            val numSeasons = currentShow.numberOfSeasons.coerceAtLeast(1)
-            for (seasonNum in 1..numSeasons) {
-                val season = repository.fetchSeasonDetails(tvShowId, seasonNum)
-                season?.episodes?.forEach { ep ->
+            // 1. Instantly set watch status to COMPLETED (0ms delay) so UI and Confetti update immediately!
+            selectWatchStatus(WatchStatus.COMPLETED)
+
+            // 2. Execute parallel background episode sync on Dispatchers.IO
+            launch(Dispatchers.IO) {
+                val currentSuccessState = uiState.value as? TvShowDetailsUiState.Success
+                val knownSeason = currentSuccessState?.currentSeason
+                val allEpisodesList = mutableListOf<WatchedEpisode>()
+
+                knownSeason?.episodes?.forEach { ep ->
                     allEpisodesList.add(
                         WatchedEpisode(
                             tvShowId = tvShowId,
-                            seasonNumber = seasonNum,
+                            seasonNumber = knownSeason.seasonNumber,
                             episodeId = ep.id,
                             episodeNumber = ep.episodeNumber,
                             isCompleted = true
                         )
                     )
                 }
+
+                val numSeasons = currentShow.numberOfSeasons.coerceAtLeast(1)
+                val deferredSeasons = (1..numSeasons).map { seasonNum ->
+                    async {
+                        if (seasonNum == knownSeason?.seasonNumber) {
+                            null
+                        } else {
+                            try {
+                                repository.fetchSeasonDetails(tvShowId, seasonNum)
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                    }
+                }
+
+                deferredSeasons.awaitAll().forEach { season ->
+                    season?.episodes?.forEach { ep ->
+                        allEpisodesList.add(
+                            WatchedEpisode(
+                                tvShowId = tvShowId,
+                                seasonNumber = season.seasonNumber,
+                                episodeId = ep.id,
+                                episodeNumber = ep.episodeNumber,
+                                isCompleted = true
+                            )
+                        )
+                    }
+                }
+
+                if (allEpisodesList.isNotEmpty()) {
+                    watchedMediaRepository.markAllEpisodesCompleted(tvShowId, allEpisodesList)
+                }
             }
-            if (allEpisodesList.isNotEmpty()) {
-                watchedMediaRepository.markAllEpisodesCompleted(tvShowId, allEpisodesList)
-            }
-            selectWatchStatus(WatchStatus.COMPLETED)
         }
     }
 
@@ -207,8 +244,11 @@ class TvShowDetailsViewModel @Inject constructor(
             }
 
             val currentShow = (uiState.value as? TvShowDetailsUiState.Success)?.tvShow
+            val totalEpisodes = currentShow?.seasons?.sumOf { it.episodeCount } ?: 0
+
             val newStatus = when {
                 updatedEpisodes.isEmpty() -> WatchStatus.NOT_WATCHED
+                totalEpisodes > 0 && updatedEpisodes.size >= totalEpisodes -> WatchStatus.COMPLETED
                 else -> WatchStatus.WATCHING
             }
 
