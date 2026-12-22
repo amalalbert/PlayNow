@@ -1,5 +1,10 @@
 package com.aac.playnow.presentation.movies
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,10 +16,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,7 +31,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.SubcomposeAsyncImage
@@ -43,10 +53,16 @@ import com.aac.playnow.R
 import com.aac.playnow.domain.model.Movie
 import com.aac.playnow.domain.model.WatchStatus
 import com.aac.playnow.presentation.components.CastAndCrewSection
+import com.aac.playnow.presentation.components.ConfettiAnimation
+import com.aac.playnow.presentation.components.ConfettiVisibility
 import com.aac.playnow.presentation.components.RecommendationsSection
 import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun MovieDetailsScreen(
@@ -59,17 +75,43 @@ fun MovieDetailsScreen(
     val creditsState by viewModel.creditsState.collectAsStateWithLifecycle()
     val recommendationsState by viewModel.recommendationsState.collectAsStateWithLifecycle()
     val watchStatus by viewModel.watchStatus.collectAsStateWithLifecycle()
+    var showConfetti by remember { mutableStateOf(ConfettiVisibility.INVISIBLE) }
+    LaunchedEffect(watchStatus) {
+        withContext(Dispatchers.IO) {
+            if (watchStatus == WatchStatus.COMPLETED) {
+                showConfetti = ConfettiVisibility.VISIBLE
+                delay(3500.milliseconds)
+                showConfetti = ConfettiVisibility.INVISIBLE
+            }
+        }
+    }
 
-    MovieDetailsContent(
-        uiState = uiState,
-        onBack = onBack,
-        trailerState = trailerState,
-        creditsState = creditsState,
-        recommendationsState = recommendationsState,
-        watchStatus = watchStatus,
-        onSelectStatus = viewModel::selectWatchStatus,
-        onRecommendationClick = onMovieClick
-    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Confetti Celebration Overlay when Series is Completed
+        AnimatedVisibility(
+            modifier = Modifier
+                .zIndex(2f),
+            visible = showConfetti == ConfettiVisibility.VISIBLE,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        ) {
+            ConfettiAnimation(
+                modifier = Modifier
+                    .fillMaxSize()
+            )
+        }
+
+        MovieDetailsContent(
+            uiState = uiState,
+            onBack = onBack,
+            trailerState = trailerState,
+            creditsState = creditsState,
+            recommendationsState = recommendationsState,
+            watchStatus = watchStatus,
+            onSelectStatus = viewModel::selectWatchStatus,
+            onRecommendationClick = onMovieClick
+        )
+    }
 }
 
 @Composable
