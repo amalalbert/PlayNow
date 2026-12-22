@@ -17,6 +17,9 @@
 * **Dependency Injection**: 💉 Dagger Hilt
 * **Networking & Data**: 🌐 Retrofit, Kotlinx Serialization, & 📦 Room Database
 * **Image Loading**: 🖼️ Coil
+
+<p align="center">  
 <a href="https://play.google.com/store/apps/details?id=com.aac.playnow">
-  <img alt="Get it on Google Play" src="https://github.com/amalalbert/PlayNow/blob/master/Badge_PreRegisterOnGP_engb_Digital_Fullcolor_GooglePlay.png" height="60" />
+  <img alt="Get it on Google Play" src="https://github.com/amalalbert/PlayNow/blob/master/Badge_GetItOnGP_enus_Digital_Fullcolor_GooglePlay.png" height="60" />
 </a>
+</p>
