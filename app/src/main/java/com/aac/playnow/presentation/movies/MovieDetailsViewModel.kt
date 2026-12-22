@@ -14,6 +14,7 @@ import com.aac.playnow.domain.usecase.ObserveWatchStatusUseCase
 import com.aac.playnow.domain.usecase.SetWatchStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -96,7 +97,7 @@ class MovieDetailsViewModel @Inject constructor(
 
     fun selectWatchStatus(status: WatchStatus) {
         val currentMovie = (uiState.value as? MovieDetailsUiState.Success)?.movie ?: return
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             val item = WatchedMedia(
                 mediaId = currentMovie.id,
                 mediaType = MediaType.MOVIE,

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,11 +65,17 @@ import com.aac.playnow.domain.model.TvShow
 import com.aac.playnow.domain.model.WatchStatus
 import com.aac.playnow.domain.model.WatchedEpisode
 import com.aac.playnow.presentation.components.CastAndCrewSection
+import com.aac.playnow.presentation.components.ConfettiAnimation
+import com.aac.playnow.presentation.components.ConfettiVisibility
 import com.aac.playnow.presentation.components.MarkAllEpisodesConfirmationDialog
 import com.aac.playnow.presentation.components.RecommendationsSection
 import com.aac.playnow.presentation.components.TrailerPlayer
 import com.aac.playnow.presentation.components.WatchStatusSelector
 import com.aac.playnow.utils.shimmer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun TvShowDetailsScreen(
@@ -133,6 +139,16 @@ fun TvShowDetailsContent(
     onRecommendationClick: (String) -> Unit = {}
 ) {
     var selectedEpisodeForDetail by remember { mutableStateOf<Episode?>(null) }
+    var showConfetti by remember { mutableStateOf(ConfettiVisibility.INVISIBLE) }
+    LaunchedEffect(watchStatus) {
+        withContext(Dispatchers.IO){
+            if (watchStatus == WatchStatus.COMPLETED) {
+                showConfetti = ConfettiVisibility.VISIBLE
+                delay(3500.milliseconds)
+                showConfetti = ConfettiVisibility.INVISIBLE
+            }
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -219,6 +235,14 @@ fun TvShowDetailsContent(
                     )
                 }
             }
+        }
+
+        // Confetti Celebration Overlay when Series is Completed
+        if (showConfetti == ConfettiVisibility.VISIBLE) {
+            ConfettiAnimation(
+                modifier = Modifier
+                    .fillMaxSize()
+            )
         }
 
         // Episode Detail Snackbar Overlay
@@ -381,19 +405,6 @@ private fun TvShowDetailsSuccessContent(
                 )
             }
         }
-        // Trailer
-        item {
-            Text(
-                text = "Trailer",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            TrailerPlayer(
-                trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
-                isLoading = trailerState is TrailerUiState.Loading
-            )
-        }
 
         // Cast and Crew Section
         item {
@@ -405,6 +416,13 @@ private fun TvShowDetailsSuccessContent(
             RecommendationsSection(
                 recommendationsState = recommendationsState,
                 onItemClick = onRecommendationClick
+            )
+        }
+
+        item {
+            TrailerPlayer(
+                trailer = (trailerState as? TrailerUiState.Ready)?.trailer,
+                isLoading = trailerState is TrailerUiState.Loading
             )
         }
 
@@ -626,7 +644,7 @@ private fun EpisodeItemShimmer(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(80.dp)
             .shimmer(8.dp)
