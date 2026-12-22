@@ -17,3 +17,6 @@
 * **Dependency Injection**: 💉 Dagger Hilt
 * **Networking & Data**: 🌐 Retrofit, Kotlinx Serialization, & 📦 Room Database
 * **Image Loading**: 🖼️ Coil
+<a href="https://play.google.com/store/apps/details?id=com.aac.playnow">
+  <img alt="Get it on Google Play" src="https://google.com" height="60" />
+</a>
