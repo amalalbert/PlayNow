@@ -1,4 +1,4 @@
-# 🎬 **PlayNow** — *Modern Android Entertainment Discovery App*
+# 🎬 **PlayNow** — *Entertainment Discovery App*
 
 **PlayNow** is a high-performance, modern native Android application built to discover and explore movies and TV shows effortlessly. Powered by the TMDB API, it delivers a smooth, intuitive browsing experience for entertainment fans.
 
