@@ -27,8 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aac.playnow.R
+import com.aac.playnow.presentation.typeobjects.CatalogueContentType
 import com.aac.playnow.utils.ConcurrentExecutionGuard
 import kotlinx.coroutines.launch
 
@@ -71,7 +74,7 @@ fun MovieCatalogueContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                label = { Text("Search movies") },
+                label = { Text(stringResource(R.string.search_movies)) },
                 singleLine = true
             )
 
@@ -87,7 +90,7 @@ fun MovieCatalogueContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No movies found",
+                            text = stringResource(R.string.no_movies_found),
                             style = MaterialTheme.typography.bodyLarge
                         )
                     }
@@ -101,7 +104,7 @@ fun MovieCatalogueContent(
                         items(
                             items = movies,
                             key = { movie -> movie.id },
-                            contentType = { "movie" }
+                            contentType = { CatalogueContentType.MOVIE }
                         ) { movie ->
                             MovieRow(
                                 movie = movie,
@@ -128,7 +131,7 @@ fun MovieCatalogueContent(
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
             ) {
-                Text("Top")
+                Text(text = stringResource(R.string.top))
             }
         }
     }
@@ -149,7 +152,7 @@ private fun MovieRow(
         ) {
             MoviePoster(
                 imageUrl = movie.posterUrl?.let {
-                    "https://image.tmdb.org/t/p/w500$it"
+                    stringResource(R.string.poster_url, it)
                 },
                 contentDescription = movie.title,
                 modifier = Modifier.width(80.dp)

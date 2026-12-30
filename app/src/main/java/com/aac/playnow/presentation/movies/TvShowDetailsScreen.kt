@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -141,7 +142,7 @@ fun TvShowDetailsContent(
     var selectedEpisodeForDetail by remember { mutableStateOf<Episode?>(null) }
     var showConfetti by remember { mutableStateOf(ConfettiVisibility.INVISIBLE) }
     LaunchedEffect(watchStatus) {
-        withContext(Dispatchers.IO){
+        withContext(Dispatchers.IO) {
             if (watchStatus == WatchStatus.COMPLETED) {
                 showConfetti = ConfettiVisibility.VISIBLE
                 delay(3500.milliseconds)
@@ -189,7 +190,7 @@ fun TvShowDetailsContent(
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Text(
-                            text = "TV SHOW",
+                            text = stringResource(R.string.tv_show_caps),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -263,7 +264,7 @@ fun TvShowDetailsContent(
                     action = {
                         TextButton(onClick = { selectedEpisodeForDetail = null }) {
                             Text(
-                                text = "Dismiss",
+                                text = stringResource(R.string.dismiss),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -278,7 +279,11 @@ fun TvShowDetailsContent(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Episode ${episode.episodeNumber}: ${episode.title}",
+                            text = stringResource(
+                                R.string.episode_details,
+                                episode.episodeNumber,
+                                episode.title
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -290,7 +295,10 @@ fun TvShowDetailsContent(
                         ) {
                             if (episode.durationMinutes > 0) {
                                 Text(
-                                    text = "Runtime: ${episode.durationMinutes} mins",
+                                    text = stringResource(
+                                        R.string.runtime_mins,
+                                        episode.durationMinutes
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold
@@ -320,7 +328,7 @@ fun TvShowDetailsContent(
                         }
 
                         Text(
-                            text = if (episode.overview.isNullOrBlank()) "No detailed overview available." else episode.overview,
+                            text = if (episode.overview.isNullOrBlank()) stringResource(R.string.detailed_overview_unavailable) else episode.overview,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -346,7 +354,7 @@ private fun TvShowDetailsSuccessContent(
     val show = successState.tvShow
     val context = LocalContext.current
     val posterUrl = show.posterPath?.let { path ->
-        if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w500$path"
+        if (path.startsWith(stringResource(R.string.prefix_http))) path else stringResource(R.string.poster_url)
     }
 
     LazyColumn(
@@ -400,7 +408,7 @@ private fun TvShowDetailsSuccessContent(
                 )
 
                 Text(
-                    text = show.description.ifBlank { "No overview available." },
+                    text = show.description.ifBlank { stringResource(R.string.no_overview_available) },
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
@@ -446,7 +454,7 @@ private fun TvShowDetailsSuccessContent(
                         FilterChip(
                             selected = isSelected,
                             onClick = { onSeasonSelect(seasonNumber) },
-                            label = { Text("Season $seasonNumber") }
+                            label = { Text(stringResource(R.string.season_with_number, seasonNumber)) }
                         )
                     }
                 }
@@ -456,7 +464,7 @@ private fun TvShowDetailsSuccessContent(
         // Episodes Sub-Menu Title & List
         item {
             Text(
-                text = "Episodes Sub-Menu (Season ${successState.selectedSeasonNumber}) - Tap episode for details",
+                text = stringResource(R.string.episodes_sub_menu, successState.selectedSeasonNumber),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -471,7 +479,10 @@ private fun TvShowDetailsSuccessContent(
             if (episodes.isEmpty()) {
                 item {
                     Text(
-                        text = "No episode information available for Season ${successState.selectedSeasonNumber}.",
+                        text = stringResource(
+                            R.string.episode_information_unavailable_for_season,
+                            successState.selectedSeasonNumber
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -542,7 +553,11 @@ private fun EpisodeItem(
                     }
 
                     Text(
-                        text = "E${episode.episodeNumber}. ${episode.title}",
+                        text = stringResource(
+                            R.string.episode_number_title,
+                            episode.episodeNumber,
+                            episode.title
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)

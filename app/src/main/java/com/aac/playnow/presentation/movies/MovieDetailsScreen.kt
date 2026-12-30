@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -164,7 +165,7 @@ fun MovieDetailsContent(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        text = "MOVIE",
+                        text = stringResource(R.string.movie_caps),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -248,7 +249,7 @@ private fun MovieDetailInfo(
 ) {
     val context = LocalContext.current
     val posterUrl = movie.posterPath?.let { path ->
-        if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w500$path"
+        if (path.startsWith(stringResource(R.string.prefix_http))) path else stringResource(R.string.poster_url)
     }
 
     Column(
@@ -304,7 +305,7 @@ private fun MovieDetailInfo(
 
         if (movie.durationMinutes > 0) {
             Text(
-                text = "Duration: ${movie.durationMinutes} mins",
+                text = stringResource(R.string.duration_mins, movie.durationMinutes),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

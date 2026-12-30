@@ -15,9 +15,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.aac.playnow.R
 
 @Composable
 fun MoviePoster(
@@ -38,7 +40,7 @@ fun MoviePoster(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "No Image",
+                text = stringResource(R.string.no_image),
                 color = Color.White,
                 style = MaterialTheme.typography.labelMedium
             )

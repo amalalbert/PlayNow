@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -19,10 +18,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,8 +33,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import com.aac.playnow.presentation.components.AnimatedEmptyState
-import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,6 +72,8 @@ import coil.request.ImageRequest
 import com.aac.playnow.R
 import com.aac.playnow.domain.model.MediaType
 import com.aac.playnow.presentation.components.AboutDialog
+import com.aac.playnow.presentation.components.AnimatedEmptyState
+import com.aac.playnow.presentation.components.NetworkOfflineBanner
 import com.aac.playnow.utils.ConcurrentExecutionGuard
 import com.aac.playnow.utils.scrollToTopSafely
 
@@ -152,7 +152,7 @@ fun MovieScreen(
                 )
 
                 Text(
-                    text = "PlayNow",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium
                 )
             }
@@ -189,7 +189,7 @@ fun MovieScreen(
             OutlinedTextField(
                 value = activeQuery,
                 onValueChange = { updateSearchQuery(it) },
-                label = { Text("Search Movies & TV Shows") },
+                label = { Text(stringResource(R.string.search_hint)) },
                 trailingIcon = {
                     if (activeQuery.isNotEmpty()) {
                         IconButton(onClick = { updateSearchQuery("") }) {
@@ -224,17 +224,22 @@ fun MovieScreen(
             Tab(
                 selected = selectedTabIndex == 0,
                 onClick = { selectedTabIndex = 0 },
-                text = { Text("Movies", fontWeight = FontWeight.Bold) }
+                text = { Text(stringResource(R.string.movies), fontWeight = FontWeight.Bold) }
             )
             Tab(
                 selected = selectedTabIndex == 1,
                 onClick = { selectedTabIndex = 1 },
-                text = { Text("TV Shows", fontWeight = FontWeight.Bold) }
+                text = { Text(stringResource(R.string.tv_shows), fontWeight = FontWeight.Bold) }
             )
             Tab(
                 selected = selectedTabIndex == 2,
                 onClick = { selectedTabIndex = 2 },
-                text = { Text("Watched (${watchedMediaList.size})", fontWeight = FontWeight.Bold) }
+                text = {
+                    Text(
+                        stringResource(R.string.watched_count, watchedMediaList.size),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             )
         }
 
@@ -280,7 +285,10 @@ fun MovieScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Movies found: ${movieState.movies.size}",
+                                text = stringResource(
+                                    R.string.movies_found,
+                                    movieState.movies.size
+                                ),
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
@@ -325,7 +333,10 @@ fun MovieScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             val posterUrl = movie.posterPath?.let { path ->
-                                                if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                                if (path.startsWith(stringResource(R.string.prefix_http))) path else stringResource(
+                                                    R.string.poster_url_w185,
+                                                    path
+                                                )
                                             }
 
                                             SubcomposeAsyncImage(
@@ -420,16 +431,23 @@ fun MovieScreen(
                                     }
                                 } else if (showEmptyMovies) {
                                     AnimatedEmptyState(
-                                        title = if (movieState.query.isBlank()) "No Movies Stored" else "No Matching Movies",
+                                        title = if (movieState.query.isBlank()) stringResource(R.string.no_movies_stored) else stringResource(
+                                            R.string.no_matching_movies
+                                        ),
                                         message = if (movieState.query.isBlank()) {
-                                            "No movies are currently cached. Pull down to refresh the list."
+                                            stringResource(R.string.no_cached_movies)
                                         } else {
-                                            "No matching movies found for \"${movieState.query}\"."
+                                            stringResource(
+                                                R.string.no_matching_movies_found_for_query,
+                                                movieState.query
+                                            )
                                         },
                                         icon = Icons.Filled.Search,
                                         containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                         contentColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        actionLabel = if (movieState.query.isNotBlank()) "Clear Search" else null,
+                                        actionLabel = if (movieState.query.isNotBlank()) stringResource(
+                                            R.string.clear_search
+                                        ) else null,
                                         onActionClick = if (movieState.query.isNotBlank()) {
                                             { updateSearchQuery("") }
                                         } else null,
@@ -440,6 +458,7 @@ fun MovieScreen(
                         }
                     }
                 }
+
                 1 -> {
                     // TV SHOWS TAB
                     Column(
@@ -452,7 +471,10 @@ fun MovieScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "TV Shows found: ${tvState.tvShows.size}",
+                                text = stringResource(
+                                    R.string.tv_shows_found_for_query,
+                                    tvState.tvShows.size
+                                ),
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
@@ -497,7 +519,10 @@ fun MovieScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             val posterUrl = show.posterPath?.let { path ->
-                                                if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                                if (path.startsWith(stringResource(R.string.prefix_http))) path else stringResource(
+                                                    R.string.poster_url_w185,
+                                                    path
+                                                )
                                             }
 
                                             SubcomposeAsyncImage(
@@ -560,7 +585,7 @@ fun MovieScreen(
                                                         shape = RoundedCornerShape(8.dp)
                                                     ) {
                                                         Text(
-                                                            text = "TV SHOW",
+                                                            text = stringResource(R.string.tv_show_caps),
                                                             style = MaterialTheme.typography.labelSmall,
                                                             fontWeight = FontWeight.Bold,
                                                             color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -592,16 +617,23 @@ fun MovieScreen(
                                     }
                                 } else if (showEmptyTv) {
                                     AnimatedEmptyState(
-                                        title = if (tvState.query.isBlank()) "No TV Shows Stored" else "No Matching TV Shows",
+                                        title = if (tvState.query.isBlank()) stringResource(R.string.no_tv_shows_stored) else stringResource(
+                                            R.string.no_matching_tv_shows
+                                        ),
                                         message = if (tvState.query.isBlank()) {
-                                            "No TV shows are currently cached. Pull down to refresh the list."
+                                            stringResource(R.string.no_tv_shows_cached)
                                         } else {
-                                            "No matching TV shows found for \"${tvState.query}\"."
+                                            stringResource(
+                                                R.string.no_matching_tv_shows_found_for_query,
+                                                tvState.query
+                                            )
                                         },
                                         icon = Icons.Filled.Search,
                                         containerColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                         contentColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                        actionLabel = if (tvState.query.isNotBlank()) "Clear Search" else null,
+                                        actionLabel = if (tvState.query.isNotBlank()) stringResource(
+                                            R.string.clear_search
+                                        ) else null,
                                         onActionClick = if (tvState.query.isNotBlank()) {
                                             { updateSearchQuery("") }
                                         } else null,
@@ -612,6 +644,7 @@ fun MovieScreen(
                         }
                     }
                 }
+
                 else -> {
                     // WATCHED TAB
                     Column(
@@ -624,15 +657,18 @@ fun MovieScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Watched items: ${watchedMediaList.size}",
+                                text = stringResource(
+                                    R.string.watched_items_count,
+                                    watchedMediaList.size
+                                ),
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
 
                         if (watchedMediaList.isEmpty()) {
                             AnimatedEmptyState(
-                                title = "No Watched Items",
-                                message = "Movies and TV shows you mark as watched will appear here.",
+                                title = stringResource(R.string.no_watched_items),
+                                message = stringResource(R.string.empty_state_message),
                                 icon = Icons.Filled.Check,
                                 containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -667,7 +703,10 @@ fun MovieScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         val posterUrl = item.posterPath?.let { path ->
-                                            if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                                            if (path.startsWith(stringResource(R.string.prefix_http))) path else stringResource(
+                                                R.string.poster_url_w185,
+                                                path
+                                            )
                                         }
 
                                         MoviePoster(
@@ -698,7 +737,10 @@ fun MovieScreen(
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
                                                     Text(
-                                                        text = item.mediaType.name.replace("_", " "),
+                                                        text = item.mediaType.name.replace(
+                                                            "_",
+                                                            " "
+                                                        ),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         fontWeight = FontWeight.Bold,
                                                         modifier = Modifier.padding(
@@ -710,7 +752,7 @@ fun MovieScreen(
                                             }
 
                                             Text(
-                                                text = "Marked as Watched",
+                                                text = stringResource(R.string.marked_as_watched),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
