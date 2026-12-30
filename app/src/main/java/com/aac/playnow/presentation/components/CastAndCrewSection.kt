@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.aac.playnow.R
 import com.aac.playnow.presentation.movies.CreditsUiState
 import com.aac.playnow.utils.buildGoogleSearchUrl
 import com.aac.playnow.utils.shimmer
@@ -54,7 +56,7 @@ fun CastAndCrewSection(
     ) {
         if (credits.cast.isNotEmpty()) {
             Text(
-                text = "Cast",
+                text = stringResource(R.string.cast),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -79,7 +81,10 @@ fun CastAndCrewSection(
                             })
                     ) {
                         val profileUrl = castMember.profilePath?.let { path ->
-                            if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                            if (path.startsWith(stringResource(R.string.prefix_http))) path else stringResource(
+                                R.string.poster_url_w185,
+                                path
+                            )
                         }
 
                         SubcomposeAsyncImage(
@@ -145,7 +150,7 @@ fun CastAndCrewSection(
 
         if (credits.crew.isNotEmpty()) {
             Text(
-                text = "Key Crew",
+                text = stringResource(R.string.key_crew),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )

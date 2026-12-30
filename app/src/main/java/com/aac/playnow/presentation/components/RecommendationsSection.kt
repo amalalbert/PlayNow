@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +43,7 @@ fun <T> RecommendationsSection(
     recommendationsState: RecommendationsUiState<T>,
     onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "You May Also Like"
+    title: String = stringResource(R.string.you_may_also_like)
 ) {
     val items = (recommendationsState as? RecommendationsUiState.Ready)?.items ?: return
     if (items.isEmpty()) return
@@ -86,7 +87,10 @@ fun <T> RecommendationsSection(
                     else -> null
                 }
                 val posterUrl = posterPath?.let { path ->
-                    if (path.startsWith("http")) path else "https://image.tmdb.org/t/p/w185$path"
+                    if (path.startsWith(stringResource(R.string.prefix_http))) path else stringResource(
+                        R.string.poster_url_w185,
+                        path
+                    )
                 }
 
                 Column(

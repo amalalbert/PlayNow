@@ -23,8 +23,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aac.playnow.R
 import com.aac.playnow.domain.model.WatchStatus
 
 @Composable
@@ -79,7 +81,7 @@ fun WatchStatusSelector(
             onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
-                text = { Text("Not Watched") },
+                text = { Text(stringResource(R.string.not_watched)) },
                 onClick = {
                     expanded = false
                     onStatusSelected(WatchStatus.NOT_WATCHED)
@@ -94,7 +96,7 @@ fun WatchStatusSelector(
             )
 
             DropdownMenuItem(
-                text = { Text("Watching In Progress") },
+                text = { Text(stringResource(R.string.watching_in_progress)) },
                 onClick = {
                     expanded = false
                     onStatusSelected(WatchStatus.WATCHING)
@@ -110,7 +112,7 @@ fun WatchStatusSelector(
             )
 
             DropdownMenuItem(
-                text = { Text("Completed") },
+                text = { Text(stringResource(R.string.completed)) },
                 onClick = {
                     expanded = false
                     onStatusSelected(WatchStatus.COMPLETED)
@@ -137,13 +139,13 @@ fun MarkAllEpisodesConfirmationDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Mark All Episodes as Watched?",
+                text = stringResource(R.string.mark_all_episodes_as_watched),
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Text(
-                text = "Marking this TV show as Completed will mark all episodes across all seasons as watched. Do you want to proceed?",
+                text = stringResource(R.string.marking_warning),
                 style = MaterialTheme.typography.bodyMedium
             )
         },
@@ -152,12 +154,12 @@ fun MarkAllEpisodesConfirmationDialog(
                 onClick = onConfirm,
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Proceed")
+                Text(stringResource(R.string.proceed))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.cancel))
             }
         }
     )

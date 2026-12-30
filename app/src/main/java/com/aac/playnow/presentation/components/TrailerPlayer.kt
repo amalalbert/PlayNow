@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -24,6 +25,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.material3.Player
+import com.aac.playnow.R
 import com.aac.playnow.domain.model.Trailer
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -35,6 +37,8 @@ fun TrailerPlayer(
     isLoading: Boolean = false,
 ) {
     val context = LocalContext.current
+    val youtubeUri =
+        stringResource(R.string.youtubeUri, trailer?.videoKey ?: "").toUri()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -45,7 +49,7 @@ fun TrailerPlayer(
 
             isLoading -> {
                 Text(
-                    text = "Loading trailer...",
+                    text = stringResource(R.string.loading_trailer),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -96,7 +100,7 @@ fun TrailerPlayer(
                 )
             }
 
-            trailer?.site.equals("YouTube", ignoreCase = true) &&
+            trailer?.site.equals(stringResource(R.string.youtube), ignoreCase = true) &&
                     !trailer?.videoKey.isNullOrBlank() -> {
 
                 Button(
@@ -104,8 +108,7 @@ fun TrailerPlayer(
                         containerColor = MaterialTheme.colorScheme.primary
                     ),
                     onClick = {
-                        val youtubeUri =
-                            "https://www.youtube.com/watch?v=${trailer.videoKey}".toUri()
+
 
                         context.startActivity(
                             Intent(Intent.ACTION_VIEW, youtubeUri)
@@ -113,7 +116,7 @@ fun TrailerPlayer(
                     }
                 ) {
                     Text(
-                        text = "Watch on YouTube",
+                        text = stringResource(R.string.watch_on_youtube),
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
@@ -121,7 +124,7 @@ fun TrailerPlayer(
 
             else -> {
                 Text(
-                    text = "Trailer not available",
+                    text = stringResource(R.string.trailer_not_available),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

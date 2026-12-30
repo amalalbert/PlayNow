@@ -38,4 +38,34 @@
     <string name="episodes_sub_menu">Episodes Sub-Menu (Season %1$d) - Tap episode for details</string>
     <string name="episode_information_unavailable_for_season">No episode information available for Season %1$d.</string>
     <string name="episode_number_title">E%1$d. %2$s</string>
+    <string name="explore_all_media">Explore All Media</string>
+    <string name="search_movies_and_tv_shows">Search movies and TV shows</string>
+    <string name="results_placeholder">%1$d results</string>
+    <string name="no_media_available">No Media Available</string>
+    <string name="no_results_found">No Results Found</string>
+    <string name="no_cached_movies_or_tv_shows_available">No cached movies or TV shows available to explore.</string>
+    <string name="no_matching_movies_or_tv_shows_found_for_query">No matching movies or TV shows found for \"%1$s\".</string>
+    <string name="privacy_policy_url">https://amalalbert.github.io/playnow-privacy-policy/</string>
+    <string name="version_name">Version %1$s</string>
+    <string name="about_description">Discover popular movies and TV shows, search media, and stream trailers effortlessly.</string>
+    <string name="tmdb">TMDB</string>
+    <string name="powered_by_tmdb">Powered by TMDB</string>
+    <string name="no_endorsement_tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="close">Close</string>
+    <string name="cast">Cast</string>
+    <string name="key_crew">Key Crew</string>
+    <string name="you_may_also_like">You May Also Like</string>
+    <string name="loading_trailer">Loading trailer...</string>
+    <string name="youtube">YouTube</string>
+    <string name="youtubeUri">https://www.youtube.com/watch?v=%1$s</string>
+    <string name="watch_on_youtube">Watch on YouTube</string>
+    <string name="trailer_not_available">Trailer not available</string>
+    <string name="not_watched">Not Watched</string>
+    <string name="watching_in_progress">Watching In Progress</string>
+    <string name="completed">Completed</string>
+    <string name="mark_all_episodes_as_watched">Mark All Episodes as Watched?</string>
+    <string name="marking_warning">Marking this TV show as Completed will mark all episodes across all seasons as watched. Do you want to proceed?</string>
+    <string name="proceed">Proceed</string>
+    <string name="cancel">Cancel</string>
 </resources>

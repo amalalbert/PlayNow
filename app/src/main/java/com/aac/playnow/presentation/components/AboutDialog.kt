@@ -1,7 +1,6 @@
 package com.aac.playnow.presentation.components
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,20 +26,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import com.aac.playnow.BuildConfig
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import com.aac.playnow.BuildConfig
+import com.aac.playnow.R
 
 @Composable
 fun AboutDialog(
     onDismiss: () -> Unit,
-    privacyPolicyUrl: String = "https://amalalbert.github.io/playnow-privacy-policy/",
+    privacyPolicyUrl: String = stringResource(R.string.privacy_policy_url),
 ) {
     val context = LocalContext.current
 
@@ -84,13 +85,13 @@ fun AboutDialog(
 
                     Column {
                         Text(
-                            text = "PlayNow",
+                            text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Version ${BuildConfig.VERSION_NAME}",
+                            text = stringResource(R.string.version_name, BuildConfig.VERSION_NAME),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -98,7 +99,7 @@ fun AboutDialog(
                 }
 
                 Text(
-                    text = "Discover popular movies and TV shows, search media, and stream trailers effortlessly.",
+                    text = stringResource(R.string.about_description),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -134,7 +135,7 @@ fun AboutDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "TMDB",
+                                text = stringResource(R.string.tmdb),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Black,
                                 color = Color.White
@@ -142,14 +143,14 @@ fun AboutDialog(
                         }
 
                         Text(
-                            text = "Powered by TMDB",
+                            text = stringResource(R.string.powered_by_tmdb),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Text(
-                            text = "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+                            text = stringResource(R.string.no_endorsement_tmdb),
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -177,7 +178,7 @@ fun AboutDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Privacy Policy",
+                        text = stringResource(R.string.privacy_policy),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -189,7 +190,7 @@ fun AboutDialog(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Close")
+                Text(stringResource(R.string.close))
             }
         }
     )

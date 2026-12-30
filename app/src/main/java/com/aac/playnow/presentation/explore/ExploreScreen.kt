@@ -39,10 +39,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aac.playnow.R
 import com.aac.playnow.domain.model.MediaSearchResult
 import com.aac.playnow.domain.model.MediaType
 import com.aac.playnow.presentation.components.AnimatedEmptyState
@@ -97,7 +99,7 @@ fun ExploreScreen(
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = "Explore All Media",
+                text = stringResource(R.string.explore_all_media),
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.headlineSmall
             )
@@ -119,7 +121,7 @@ fun ExploreScreen(
                 onValueChange = viewModel::onQueryChanged,
                 modifier = Modifier.fillMaxWidth(),
                 label = {
-                    Text("Search movies and TV shows")
+                    Text(stringResource(R.string.search_movies_and_tv_shows))
                 },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) {
@@ -146,7 +148,7 @@ fun ExploreScreen(
         }
 
         Text(
-            text = "${state.results.size} results",
+            text = stringResource(R.string.results_placeholder, state.results.size),
             style = MaterialTheme.typography.titleMedium
         )
 
@@ -196,16 +198,21 @@ fun ExploreScreen(
                 }
             } else if (showEmptyExplore) {
                 AnimatedEmptyState(
-                    title = if (state.query.isBlank()) "No Media Available" else "No Results Found",
+                    title = if (state.query.isBlank()) stringResource(R.string.no_media_available) else stringResource(
+                        R.string.no_results_found
+                    ),
                     message = if (state.query.isBlank()) {
-                        "No cached movies or TV shows available to explore."
+                        stringResource(R.string.no_cached_movies_or_tv_shows_available)
                     } else {
-                        "No matching movies or TV shows found for \"${state.query}\"."
+                        stringResource(
+                            R.string.no_matching_movies_or_tv_shows_found_for_query,
+                            state.query
+                        )
                     },
                     icon = Icons.Filled.Search,
                     containerColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     contentColor = MaterialTheme.colorScheme.secondaryContainer,
-                    actionLabel = if (state.query.isNotBlank()) "Clear Search" else null,
+                    actionLabel = if (state.query.isNotBlank()) stringResource(R.string.clear_search) else null,
                     onActionClick = if (state.query.isNotBlank()) {
                         { viewModel.onQueryChanged("") }
                     } else null,
@@ -225,7 +232,7 @@ private fun MediaResultRow(
         if (path.startsWith("http")) {
             path
         } else {
-            "https://image.tmdb.org/t/p/w185$path"
+            stringResource(R.string.poster_url_w185)
         }
     }
 
@@ -264,9 +271,9 @@ private fun MediaResultRow(
             ) {
                 Text(
                     text = if (item.mediaType == MediaType.MOVIE) {
-                        "MOVIE"
+                        stringResource(R.string.movie_caps)
                     } else {
-                        "TV SHOW"
+                        stringResource(R.string.tv_show_caps)
                     },
                     modifier = Modifier.padding(
                         horizontal = 8.dp,
